@@ -16,7 +16,7 @@ export async function mensajeError(respuesta) {
   const campos = datos.errores ? Object.values(datos.errores).join(' ') : ''
   // Prioriza errores de campo o mensaje del backend; ofrece alternativa por codigo HTTP.
   // Devuelve el primer mensaje disponible, desde el detalle de campo hasta el estado HTTP.
-  return campos || datos.mensaje || contenido || (respuesta.status === 403
+  return campos || datos.mensaje || datos.detail || contenido || (respuesta.status === 403
     ? 'No tienes permiso para realizar esta acción.'
     : respuesta.status === 400 ? 'Revisa los datos enviados.' : `Error ${respuesta.status}`)
 }
@@ -33,7 +33,7 @@ export async function datosErrorApi(respuesta) {
   } catch { /* La respuesta puede ser texto plano. */ }
   const errores = datos.errores && typeof datos.errores === 'object' ? datos.errores : {}
   const campos = Object.values(errores).join(' ')
-  const mensaje = campos || datos.mensaje || contenido || (respuesta.status === 403
+  const mensaje = campos || datos.mensaje || datos.detail || contenido || (respuesta.status === 403
     ? 'No tienes permiso para realizar esta acción.'
     : respuesta.status === 400 ? 'Revisa los datos enviados.' : `Error ${respuesta.status}`)
   return { mensaje, errores, status: respuesta.status }

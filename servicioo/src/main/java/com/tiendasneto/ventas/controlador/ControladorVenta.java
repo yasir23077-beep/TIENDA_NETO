@@ -7,6 +7,7 @@ import com.tiendasneto.ventas.repositorio.RepositorioProducto;
 import com.tiendasneto.ventas.repositorio.RepositorioSucursal;
 import com.tiendasneto.ventas.repositorio.RepositorioVenta;
 import com.tiendasneto.ventas.servicio.ServicioAuditoria;
+import com.tiendasneto.ventas.servicio.ServicioConfirmacionContrasena;
 import com.tiendasneto.ventas.servicio.ServicioInventario;
 import com.tiendasneto.ventas.transferencia.respuesta.RespuestaVenta;
 import com.tiendasneto.ventas.transferencia.solicitud.SolicitudVenta;
@@ -36,14 +37,17 @@ public class ControladorVenta {
     private final RepositorioSucursal sucursales;
     private final ServicioAuditoria auditoria;
     private final ServicioInventario inventario;
+    private final ServicioConfirmacionContrasena confirmacionContrasena;
 
     public ControladorVenta(RepositorioVenta repo, RepositorioProducto productos, RepositorioSucursal sucursales,
-            ServicioAuditoria auditoria, ServicioInventario inventario) {
+            ServicioAuditoria auditoria, ServicioInventario inventario,
+            ServicioConfirmacionContrasena confirmacionContrasena) {
         this.repo = repo;
         this.productos = productos;
         this.sucursales = sucursales;
         this.auditoria = auditoria;
         this.inventario = inventario;
+        this.confirmacionContrasena = confirmacionContrasena;
     }
 
     @GetMapping
@@ -149,7 +153,9 @@ public class ControladorVenta {
     @PreAuthorize("hasAnyRole('LIDER', 'ENCARGADO')")
     public ResponseEntity<List<RespuestaVenta>> cancelar(@PathVariable Long id,
             @Valid @RequestBody SolicitudCancelacionVenta request,
-            @AuthenticationPrincipal UserDetails actor) {
+            @AuthenticationPrincipal UserDetails actor,
+            @RequestHeader(name = "X-Confirm-Password", required = false) String contrasena) {
+        confirmacionContrasena.exigir(contrasena, actor);
         List<Venta> canceladas = cancelarVenta(id, request.motivo().trim(), actor);
         return ResponseEntity.ok(canceladas.stream().map(RespuestaVenta::desde).toList());
     }
@@ -190,7 +196,9 @@ public class ControladorVenta {
     @Transactional
     @PreAuthorize("hasAnyRole('LIDER', 'ENCARGADO')")
     public ResponseEntity<RespuestaVenta> actualizar(@PathVariable Long id, @Valid @RequestBody SolicitudVenta request,
-            @AuthenticationPrincipal UserDetails actor) {
+            @AuthenticationPrincipal UserDetails actor,
+            @RequestHeader(name = "X-Confirm-Password", required = false) String contrasena) {
+        confirmacionContrasena.exigir(contrasena, actor);
         Venta venta = repo.bloquearPorId(id).orElse(null);
         if (venta == null) return ResponseEntity.notFound().build();
         if (!"ACTIVA".equals(venta.getEstado()) || venta.getCantidadDevuelta() > 0) {
@@ -218,7 +226,9 @@ public class ControladorVenta {
     @DeleteMapping("/{id}")
     @Transactional
     @PreAuthorize("hasAnyRole('LIDER', 'ENCARGADO')")
-    public ResponseEntity<Void> eliminar(@PathVariable Long id, @AuthenticationPrincipal UserDetails actor) {
+    public ResponseEntity<Void> eliminar(@PathVariable Long id, @AuthenticationPrincipal UserDetails actor,
+            @RequestHeader(name = "X-Confirm-Password", required = false) String contrasena) {
+        confirmacionContrasena.exigir(contrasena, actor);
         cancelarVenta(id, "Cancelación solicitada desde el historial.", actor);
         return ResponseEntity.noContent().build();
     }

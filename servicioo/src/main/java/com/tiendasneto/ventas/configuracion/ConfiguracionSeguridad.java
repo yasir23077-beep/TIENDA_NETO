@@ -109,7 +109,7 @@ public class ConfiguracionSeguridad {
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(List.of(frontendOrigin));
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        cors.setAllowedHeaders(List.of("Content-Type", "X-XSRF-TOKEN"));
+        cors.setAllowedHeaders(List.of("Content-Type", "X-XSRF-TOKEN", "X-Confirm-Password"));
         cors.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -164,7 +164,10 @@ public class ConfiguracionSeguridad {
                     // Ejecuta esta instrucción de la lógica actual.
                     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                     // Ejecuta esta instrucción de la lógica actual.
-                    response.getWriter().write("{\"mensaje\":\"No tienes permisos para realizar esta acción.\"}");
+                    String mensaje = csrfRechazado
+                            ? "La protección de la sesión venció. Recarga la página e inténtalo de nuevo."
+                            : "Tu perfil no tiene permisos para realizar esta acción.";
+                    response.getWriter().write("{\"mensaje\":\"" + mensaje + "\"}");
                 // Continúa la expresión o declaración iniciada en las líneas cercanas.
                 }))
             // Establece permisos por metodo HTTP, ruta y rol.
@@ -192,12 +195,14 @@ public class ConfiguracionSeguridad {
                 // Solo lider y encargado pueden cambiar los catalogos.
                 .requestMatchers(HttpMethod.POST, "/api/productos", "/api/sucursales").hasAnyRole("LIDER", "ENCARGADO")
                 .requestMatchers(HttpMethod.PUT, "/api/productos/**").hasAnyRole("LIDER", "ENCARGADO")
+                .requestMatchers(HttpMethod.DELETE, "/api/productos/**", "/api/sucursales/**").hasAnyRole("LIDER", "ENCARGADO")
                 // Solo encargado puede consultar la auditoria.
                 .requestMatchers(HttpMethod.GET, "/api/auditoria").hasRole("ENCARGADO")
-                // Solo el encargado administra y consulta las cuentas de usuario.
-                .requestMatchers(HttpMethod.GET, "/api/usuarios").hasRole("ENCARGADO")
+                // Cajero y encargado pueden consultar cuentas; solo el encargado puede crearlas.
+                .requestMatchers(HttpMethod.GET, "/api/usuarios").hasAnyRole("CAJERO", "ENCARGADO")
                 .requestMatchers(HttpMethod.POST, "/api/usuarios").hasRole("ENCARGADO")
-                .requestMatchers(HttpMethod.PUT, "/api/usuarios/**").hasRole("ENCARGADO")
+                // El cajero puede actualizar cuentas con autorización de contraseña de encargado.
+                .requestMatchers(HttpMethod.PUT, "/api/usuarios/**").hasAnyRole("CAJERO", "ENCARGADO")
                 // Deniega cualquier endpoint que no se haya autorizado arriba.
                 .anyRequest().denyAll());
         // Construye la cadena de filtros y la entrega a Spring Security.

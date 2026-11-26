@@ -38,17 +38,17 @@ export async function crearVentaLote(datos) {
 }
 
 // Función: Actualiza una venta por PUT.
-export async function actualizarVenta(id, datos) {
+export async function actualizarVenta(id, datos, contrasenaConfirmacion) {
   // PUT reemplaza los datos del folio indicado.
   return manejarRespuesta(await fetch(`${API_URL}/${id}`, {
-    method: 'PUT', headers: headersSesion(true), body: JSON.stringify(datos),
+    method: 'PUT', headers: headersSesion(true, contrasenaConfirmacion), body: JSON.stringify(datos),
   }))
 }
 
 // Función: Elimina una venta por DELETE.
-export async function eliminarVenta(id) {
+export async function eliminarVenta(id, contrasenaConfirmacion) {
   // DELETE elimina un folio; el backend guarda antes su evento de auditoría.
-  return manejarRespuesta(await fetch(`${API_URL}/${id}`, { method: 'DELETE', headers: headersSesion() }))
+  return manejarRespuesta(await fetch(`${API_URL}/${id}`, { method: 'DELETE', headers: headersSesion(false, contrasenaConfirmacion) }))
 }
 
 export async function devolverVenta(id, datos) {
@@ -57,8 +57,8 @@ export async function devolverVenta(id, datos) {
   }))
 }
 
-export async function cancelarVenta(id, datos) {
+export async function cancelarVenta(id, datos, contrasenaConfirmacion) {
   return manejarRespuesta(await fetch(`${API_URL}/${id}/cancelacion`, {
-    method: 'POST', headers: headersSesion(true), body: JSON.stringify(datos),
+    method: 'POST', headers: headersSesion(true, contrasenaConfirmacion), body: JSON.stringify(datos),
   }))
 }

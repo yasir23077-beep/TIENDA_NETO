@@ -52,13 +52,12 @@ import java.util.Locale;
 // Importa java.util.Map para poder usar ese tipo o paquete en este archivo.
 import java.util.Map;
 
-/** Endpoints administrativos de cuentas, reservados para el encargado de tienda. */
+/** Endpoints de cuentas: el cajero puede actualizarlas con autorización del encargado. */
 // Aplica la anotación @RestController a la declaración que sigue.
 @RestController
 // Aplica la anotación @RequestMapping a la declaración que sigue.
 @RequestMapping("/api/usuarios")
 // Aplica la anotación @PreAuthorize a la declaración que sigue.
-@PreAuthorize("hasRole('ENCARGADO')")
 // Declara class ControladorAdministracionUsuarios y define su bloque de implementación.
 public class ControladorAdministracionUsuarios {
     // Declara un atributo o constante disponible en el ámbito indicado.
@@ -86,6 +85,7 @@ public class ControladorAdministracionUsuarios {
     /** Devuelve la lista de perfiles sin incluir datos de contrasena. */
     // Aplica la anotación @GetMapping a la declaración que sigue.
     @GetMapping
+    @PreAuthorize("hasAnyRole('CAJERO', 'ENCARGADO')")
     // Función: Consulta los datos de esta sección, los convierte a respuestas y los devuelve.
     public List<RespuestaUsuarioAdministrador> listar() {
         // Devuelve el resultado calculado por este método o bloque.
@@ -102,6 +102,7 @@ public class ControladorAdministracionUsuarios {
     /** Crea una cuenta, codifica su contrasena y registra el evento en auditoria. */
     // Aplica la anotación @PostMapping a la declaración que sigue.
     @PostMapping
+    @PreAuthorize("hasRole('ENCARGADO')")
     // Aplica la anotación @Transactional a la declaración que sigue.
     @Transactional
     // Función: Valida los datos, guarda el registro y devuelve el resultado.
@@ -152,12 +153,29 @@ public class ControladorAdministracionUsuarios {
     /** Modifica datos y permisos de una cuenta; la contrasena es opcional. */
     // Aplica la anotación @PutMapping a la declaración que sigue.
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('CAJERO', 'ENCARGADO')")
     // Aplica la anotación @Transactional a la declaración que sigue.
     @Transactional
     // Función: Busca el registro y guarda los cambios permitidos.
     public ResponseEntity<?> actualizar(@PathVariable Long id, @Valid @RequestBody SolicitudActualizacionUsuario request,
             // Aplica la anotación @AuthenticationPrincipal a la declaración que sigue.
-            @AuthenticationPrincipal UserDetails actor) {
+            @AuthenticationPrincipal UserDetails actor,
+            @org.springframework.web.bind.annotation.RequestHeader(name = "X-Confirm-Password", required = false) String contrasena) {
+        boolean esCajero = actor.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_CAJERO".equals(authority.getAuthority()));
+        boolean autorizacionValida = esCajero
+                ? contrasena != null && usuarios.findByActivoTrueAndRolIgnoreCase("ENCARGADO").stream()
+                        .anyMatch(encargado -> passwordEncoder.matches(contrasena, encargado.getPasswordHash()))
+                : contrasena != null && usuarios.findByUsernameIgnoreCase(actor.getUsername())
+                        .filter(UsuarioSistema::isActivo)
+                        .filter(encargado -> "ENCARGADO".equalsIgnoreCase(encargado.getRol()))
+                        .map(encargado -> passwordEncoder.matches(contrasena, encargado.getPasswordHash()))
+                        .orElse(false);
+        if (!autorizacionValida) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("mensaje", esCajero
+                    ? "La contraseña de un encargado activo no es correcta. No se realizaron cambios."
+                    : "La contraseña de confirmación no es correcta. No se realizaron cambios."));
+        }
         // Declara un valor local usado por la lógica de este bloque.
         var encontrada = usuarios.findById(id);
         // Controla el flujo de ejecución según esta condición o situación.
@@ -169,6 +187,14 @@ public class ControladorAdministracionUsuarios {
 
         // Declara un valor local usado por la lógica de este bloque.
         UsuarioSistema usuario = encontrada.get();
+        String rolActual = usuario.getRol() == null ? "" : usuario.getRol().trim().toUpperCase(Locale.ROOT);
+        String rolSolicitado = request.rol() == null ? "" : request.rol().trim().toUpperCase(Locale.ROOT);
+        if (esCajero && ("ENCARGADO".equals(rolActual) || "ENCARGADO".equals(rolSolicitado)
+                || usuario.getUsername().equalsIgnoreCase(actor.getUsername())
+                || !rolActual.equals(rolSolicitado))) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("mensaje",
+                    "Con autorización de encargado, el cajero puede editar o desactivar otras cuentas sin cambiar su rol."));
+        }
         // Declara un valor local usado por la lógica de este bloque.
         String username = request.username().trim().toLowerCase(Locale.ROOT);
         // Controla el flujo de ejecución según esta condición o situación.

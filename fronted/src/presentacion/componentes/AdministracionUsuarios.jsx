@@ -1,4 +1,4 @@
-// Pantalla para buscar, crear y editar cuentas, disponible solo para el encargado.
+// Pantalla para consultar cuentas y editar/desactivar con autorización de encargado.
 import { useState } from 'react'
 import Paginacion from './Paginacion'
 
@@ -9,7 +9,7 @@ const roles = {
 }
 
 // Función: Componente para que el encargado busque, cree y edite las cuentas del sistema.
-export default function AdministracionUsuarios({ usuarios, cargando, error, onCrear, onActualizar }) {
+export default function AdministracionUsuarios({ usuarios, cargando, error, onCrear, onActualizar, puedeCrear = true, esCajero = false, usuarioUsername = '' }) {
   // Mantiene los valores del formulario de alta.
   const [nombre, setNombre] = useState('')
   const [username, setUsername] = useState('')
@@ -75,14 +75,23 @@ export default function AdministracionUsuarios({ usuarios, cargando, error, onCr
     }
   }
 
+  const desactivar = async (usuario) => {
+    await onActualizar(usuario.id, {
+      nombre: usuario.nombre,
+      username: usuario.username,
+      rol: usuario.rol,
+      activo: false,
+    })
+  }
+
   // Divide la vista entre formulario de edición y tabla de cuentas existentes.
   return (
     <div className="catalog-grid users-management">
-      <section className="content-card catalog-card">
+      {(puedeCrear || usuarioEnEdicion) && <section className="content-card catalog-card">
         <div className="section-title">
           <div><p className="eyebrow">ACCESO AL SISTEMA</p><h2>{usuarioEnEdicion ? 'Editar usuario' : 'Agregar usuario'}</h2></div>
         </div>
-        <p className="catalog-readonly">{usuarioEnEdicion ? 'Actualiza el nombre, acceso, rol o estado. Deja la contrasena vacia para conservarla.' : 'Crea una cuenta y asigna el perfil que necesita para realizar su trabajo.'}</p>
+        <p className="catalog-readonly">{usuarioEnEdicion ? (esCajero ? 'Edita otra cuenta o desactívala. Para conservar el acceso actual, deja la contraseña vacía.' : 'Actualiza el nombre, acceso, rol o estado. Deja la contraseña vacía para conservarla.') : 'Crea una cuenta y asigna el perfil que necesita para realizar su trabajo.'}</p>
         <form className="users-form" onSubmit={guardar}>
           <div>
             <label className="form-label" htmlFor="usuario-nombre">Nombre completo</label>
@@ -90,7 +99,7 @@ export default function AdministracionUsuarios({ usuarios, cargando, error, onCr
           </div>
           <div>
             <label className="form-label" htmlFor="usuario-username">Nombre de usuario</label>
-            <input id="usuario-username" className="form-control" value={username} onChange={(e) => setUsername(e.target.value)} minLength={3} maxLength={60} pattern="[A-Za-z0-9._-]{3,60}" autoComplete="username" required />
+            <input id="usuario-username" className="form-control" value={username} onChange={(e) => setUsername(e.target.value)} minLength={3} maxLength={60} pattern="[A-Za-z0-9._\\x2d]{3,60}" autoComplete="username" required />
             <small>3 a 60 letras, numeros, punto, guion o guion bajo.</small>
           </div>
           <div>
@@ -100,7 +109,7 @@ export default function AdministracionUsuarios({ usuarios, cargando, error, onCr
           </div>
           <div>
             <label className="form-label" htmlFor="usuario-rol">Rol</label>
-            <select id="usuario-rol" className="form-select" value={rol} onChange={(e) => setRol(e.target.value)}>
+            <select id="usuario-rol" className="form-select" value={rol} onChange={(e) => setRol(e.target.value)} disabled={esCajero}>
               <option value="CAJERO">Cajero</option>
               <option value="LIDER">Lider de tienda</option>
               <option value="ENCARGADO">Encargado de tienda</option>
@@ -119,7 +128,7 @@ export default function AdministracionUsuarios({ usuarios, cargando, error, onCr
             {usuarioEnEdicion && <button className="btn btn-outline-secondary" type="button" onClick={limpiarFormulario} disabled={guardando}>Cancelar</button>}
           </div>
         </form>
-      </section>
+      </section>}
 
       <section className="content-card history-card users-list-card">
         <div className="section-title">
@@ -133,13 +142,17 @@ export default function AdministracionUsuarios({ usuarios, cargando, error, onCr
             <table className="table align-middle">
               <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
               <tbody>
-                {usuariosPagina.map((usuario) => <tr key={usuario.id}>
+                {usuariosPagina.map((usuario) => {
+                  const puedeGestionarCuenta = !esCajero || (usuario.rol !== 'ENCARGADO'
+                    && usuario.username.toLowerCase() !== usuarioUsername.toLowerCase())
+                  return <tr key={usuario.id}>
                   <td className="fw-semibold">{usuario.nombre}</td>
                   <td>{usuario.username}</td>
                   <td>{roles[usuario.rol] || usuario.rol}</td>
                   <td><span className={`badge ${usuario.activo ? 'text-bg-success' : 'text-bg-secondary'}`}>{usuario.activo ? 'Activo' : 'Inactivo'}</span></td>
-                  <td><button className="btn btn-outline-dark btn-sm" type="button" onClick={() => editar(usuario)}>Editar</button></td>
-                </tr>)}
+                  <td className="text-nowrap">{puedeGestionarCuenta ? <><button className="btn btn-outline-dark btn-sm me-2" type="button" onClick={() => editar(usuario)}>Editar</button>{usuario.activo && <button className="btn btn-outline-danger btn-sm" type="button" onClick={() => desactivar(usuario)}>Eliminar</button>}</> : <small className="text-muted">Requiere encargado</small>}</td>
+                </tr>
+                })}
                 {!usuariosFiltrados.length && <tr><td colSpan="5" className="text-center text-muted py-4">{usuarios.length ? 'No hay usuarios que coincidan con la busqueda.' : 'Aun no hay cuentas registradas.'}</td></tr>}
               </tbody>
             </table>

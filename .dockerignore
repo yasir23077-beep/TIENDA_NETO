@@ -1,0 +1,21 @@
+# Docker no envia estas rutas al contexto de build, reduciendo tamano y evitando copiar secretos.
+# Repositorio Git del proyecto y cualquier repositorio anidado.
+.git
+**/.git
+# Dependencias instaladas localmente; se reinstalan dentro de cada imagen.
+**/node_modules
+# Artefactos de compilaciones previas; Docker genera los propios.
+**/target
+**/dist
+# Cache de Maven local; no es necesaria en la imagen de produccion.
+**/.m2
+.m2local
+# Salidas locales de compilacion/verificacion y registros del equipo.
+build-check
+runlogs
+# Respaldo de trabajo que no forma parte de la aplicacion que se construye.
+respaldo-upload-worktree
+# No copiar logs de ejecucion.
+**/*.log
+# Excluir el archivo local que contiene claves y configuracion privada.
+**/.env

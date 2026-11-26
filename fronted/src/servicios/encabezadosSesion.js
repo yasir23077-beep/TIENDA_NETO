@@ -13,12 +13,13 @@ export function tokenCsrfActual() {
 }
 
 // Función: Construye encabezados HTTP con JSON o CSRF cuando son necesarios.
-export function headersSesion(json = false) {
+export function headersSesion(json = false, contrasenaConfirmacion = '') {
   // Recupera el token actual porque Spring exige CSRF en operaciones que modifican datos.
   const tokenCsrf = tokenCsrfActual()
   // Devuelve Content-Type para JSON y el encabezado CSRF para Spring.
   return {
     ...(json ? { 'Content-Type': 'application/json' } : {}),
     ...(tokenCsrf ? { 'X-XSRF-TOKEN': tokenCsrf } : {}),
+    ...(contrasenaConfirmacion ? { 'X-Confirm-Password': contrasenaConfirmacion } : {}),
   }
 }

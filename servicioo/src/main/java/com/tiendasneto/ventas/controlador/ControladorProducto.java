@@ -12,6 +12,7 @@ import com.tiendasneto.ventas.modelo.Producto;
 import com.tiendasneto.ventas.repositorio.RepositorioProducto;
 // Importa com.tiendasneto.ventas.servicio.ServicioAuditoria para poder usar ese tipo o paquete en este archivo.
 import com.tiendasneto.ventas.servicio.ServicioAuditoria;
+import com.tiendasneto.ventas.servicio.ServicioConfirmacionContrasena;
 // Importa jakarta.validation.Valid para poder usar ese tipo o paquete en este archivo.
 import jakarta.validation.Valid;
 // Importa org.springframework.http.HttpStatus para poder usar ese tipo o paquete en este archivo.
@@ -47,13 +48,16 @@ public class ControladorProducto {
     private final RepositorioProducto repo;
     // Declara un atributo o constante disponible en el ámbito indicado.
     private final ServicioAuditoria auditoria;
+    private final ServicioConfirmacionContrasena confirmacionContrasena;
 
     // Función: Constructor: crea un objeto ControladorProducto con las dependencias que necesita.
-    public ControladorProducto(RepositorioProducto repo, ServicioAuditoria auditoria) {
+    public ControladorProducto(RepositorioProducto repo, ServicioAuditoria auditoria,
+            ServicioConfirmacionContrasena confirmacionContrasena) {
         // Asigna o consulta el atributo de esta instancia.
         this.repo = repo;
         // Asigna o consulta el atributo de esta instancia.
         this.auditoria = auditoria;
+        this.confirmacionContrasena = confirmacionContrasena;
     // Cierra el bloque o la expresión que se definió anteriormente.
     }
 
@@ -132,7 +136,9 @@ public class ControladorProducto {
     // Función: Busca el registro y guarda los cambios permitidos.
     public ResponseEntity<?> actualizar(@PathVariable Long id, @Valid @RequestBody SolicitudProducto request,
             // Aplica la anotación @AuthenticationPrincipal a la declaración que sigue.
-            @AuthenticationPrincipal UserDetails actor) {
+            @AuthenticationPrincipal UserDetails actor,
+            @RequestHeader(name = "X-Confirm-Password", required = false) String contrasena) {
+        confirmacionContrasena.exigir(contrasena, actor);
         // Declara un valor local usado por la lógica de este bloque.
         String codigo = request.codigo().trim();
         // Controla el flujo de ejecución según esta condición o situación.
@@ -168,8 +174,26 @@ public class ControladorProducto {
     // Cierra el bloque o la expresión que se definió anteriormente.
     }
 
+    // Retira el producto del catalogo sin borrar ventas ni movimientos historicos.
+    @DeleteMapping("/{id}")
+    @Transactional
+    @PreAuthorize("hasAnyRole('LIDER', 'ENCARGADO')")
+    public ResponseEntity<Void> eliminar(@PathVariable Long id, @AuthenticationPrincipal UserDetails actor,
+            @RequestHeader(name = "X-Confirm-Password", required = false) String contrasena) {
+        confirmacionContrasena.exigir(contrasena, actor);
+        var encontrada = repo.findById(id);
+        if (encontrada.isEmpty()) return ResponseEntity.notFound().build();
+        Producto producto = encontrada.get();
+        if (!producto.isActivo()) return ResponseEntity.noContent().build();
+        producto.setActivo(false);
+        repo.save(producto);
+        auditoria.registrar(actor.getUsername(), rol(actor), "ELIMINAR", "Producto", id,
+                producto.getCodigo() + " - " + producto.getNombre(), null);
+        return ResponseEntity.noContent().build();
+    }
+
     // Registra en auditoria el rol real de quien hizo el cambio.
-    // Función: Normaliza el rol del usuario para guardarlo en auditoría.
+    // Funcion: Normaliza el rol del usuario para guardarlo en auditoria.
     private String rol(UserDetails actor) {
         // Devuelve el resultado calculado por este método o bloque.
         return actor.getAuthorities().iterator().next().getAuthority().replace("ROLE_", "").toLowerCase();

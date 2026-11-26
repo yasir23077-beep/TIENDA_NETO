@@ -139,6 +139,8 @@ function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursal
   // Quita una linea antes de confirmar el cobro.
   // Función: Quita del carrito el producto indicado.
   const quitarDelCarrito = (productoIdQuitar) => {
+    const producto = carrito.find((item) => item.productoId === productoIdQuitar)
+    if (!window.confirm(`¿Seguro que quieres eliminar ${producto?.nombre ?? 'este producto'} del ticket actual?`)) return
     setCarrito((actual) => actual.filter((item) => item.productoId !== productoIdQuitar))
   }
 

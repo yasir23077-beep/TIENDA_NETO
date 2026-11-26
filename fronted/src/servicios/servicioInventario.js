@@ -13,8 +13,8 @@ export async function listarExistencias(sucursalId) {
   return respuestaJson(await fetch(`/api/inventario?sucursalId=${encodeURIComponent(sucursalId)}`))
 }
 
-export async function registrarMovimientoInventario(datos) {
+export async function registrarMovimientoInventario(datos, contrasenaConfirmacion) {
   return respuestaJson(await fetch('/api/inventario/movimientos', {
-    method: 'POST', headers: headersSesion(true), body: JSON.stringify(datos),
+    method: 'POST', headers: headersSesion(true, contrasenaConfirmacion), body: JSON.stringify(datos),
   }))
 }

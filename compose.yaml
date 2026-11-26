@@ -1,0 +1,76 @@
+# Archivo: compose.yaml
+# Define y coordina los contenedores de MariaDB, backend Spring Boot y frontend Nginx, junto con sus puertos, variables, dependencias de inicio y almacenamiento persistente.
+# Docker Compose coordina los tres componentes y crea una red privada compartida.
+# Las variables ${...} se leen del archivo .env ubicado junto a este compose.yaml.
+services:
+  # Base de datos persistente para el backend de Spring Boot.
+  database:
+    # Version de MariaDB utilizada por este proyecto.
+    image: mariadb:11.4
+    # Reinicia el contenedor ante fallos; respeta una parada manual.
+    restart: unless-stopped
+    environment:
+      # Base de datos y usuario de aplicacion creados al inicializar el volumen vacio.
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-tienda_neto}
+      MARIADB_USER: ${MARIADB_USER:-neto_app}
+      # Compose exige una clave local definida en .env; no la escribe aqui.
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?Copia docker.env.example a .env y define MARIADB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Copia docker.env.example a .env y define MARIADB_ROOT_PASSWORD}
+    ports:
+      # HOST:CONTENEDOR; 3307 evita chocar con MariaDB/XAMPP local en 3306.
+      - "${MARIADB_PORT:-3307}:3306"
+    volumes:
+      # Persiste las tablas aunque se elimine y vuelva a crear el contenedor.
+      - mariadb_data:/var/lib/mysql
+    healthcheck:
+      # Confirma que MariaDB acepta conexiones y que InnoDB termino de iniciar.
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  # API REST, seguridad, reglas de negocio y acceso JPA/Hibernate a MariaDB.
+  backend:
+    build:
+      # El contexto raiz deja al Dockerfile copiar servicioo/pom.xml y servicioo/src.
+      context: .
+      dockerfile: servicioo/Dockerfile
+    restart: unless-stopped
+    environment:
+      # Dentro de Compose, "database" resuelve al contenedor MariaDB por DNS interno.
+      DB_URL: "jdbc:mysql://database:3306/${MARIADB_DATABASE:-tienda_neto}?createDatabaseIfNotExist=true&serverTimezone=UTC"
+      DB_USERNAME: ${MARIADB_USER:-neto_app}
+      DB_PASSWORD: ${MARIADB_PASSWORD:?Copia docker.env.example a .env y define MARIADB_PASSWORD}
+      # Origen del frontend usado por la configuracion web del backend.
+      FRONTEND_ORIGIN: "http://localhost:${FRONTEND_PORT:-5174}"
+      # Variables para habilitar usuarios demo y definir sus claves iniciales.
+      NETO_DEMO_USERS_ENABLED: ${NETO_DEMO_USERS_ENABLED:-true}
+      NETO_CAJERO_PASSWORD: ${NETO_CAJERO_PASSWORD:?Define NETO_CAJERO_PASSWORD en .env}
+      NETO_LIDER_PASSWORD: ${NETO_LIDER_PASSWORD:?Define NETO_LIDER_PASSWORD en .env}
+      NETO_ENCARGADO_PASSWORD: ${NETO_ENCARGADO_PASSWORD:?Define NETO_ENCARGADO_PASSWORD en .env}
+    ports:
+      # El host usa 8081; los otros contenedores llaman backend:8080.
+      - "${BACKEND_PORT:-8081}:8080"
+    depends_on:
+      database:
+        # Espera al healthcheck para evitar conectar a una base aun no lista.
+        condition: service_healthy
+
+  # Sitio React/Vite compilado que Nginx sirve y conecta con la API.
+  frontend:
+    build:
+      context: .
+      dockerfile: fronted/Dockerfile
+    restart: unless-stopped
+    ports:
+      # Navegador en localhost:5174; Nginx escucha el puerto 80 dentro del contenedor.
+      - "${FRONTEND_PORT:-5174}:80"
+    depends_on:
+      # Solo espera a que el backend haya arrancado; no verifica disponibilidad de cada endpoint.
+      backend:
+        condition: service_started
+
+# Volumen con nombre administrado por Docker para los datos de MariaDB.
+volumes:
+  mariadb_data:

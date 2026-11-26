@@ -5,6 +5,7 @@ import com.tiendasneto.ventas.repositorio.RepositorioExistencia;
 import com.tiendasneto.ventas.repositorio.RepositorioProducto;
 import com.tiendasneto.ventas.repositorio.RepositorioSucursal;
 import com.tiendasneto.ventas.servicio.ServicioAuditoria;
+import com.tiendasneto.ventas.servicio.ServicioConfirmacionContrasena;
 import com.tiendasneto.ventas.servicio.ServicioInventario;
 import com.tiendasneto.ventas.transferencia.respuesta.RespuestaExistencia;
 import com.tiendasneto.ventas.transferencia.solicitud.SolicitudMovimientoInventario;
@@ -25,14 +26,17 @@ public class ControladorInventario {
     private final RepositorioSucursal sucursales;
     private final ServicioInventario inventario;
     private final ServicioAuditoria auditoria;
+    private final ServicioConfirmacionContrasena confirmacionContrasena;
 
     public ControladorInventario(RepositorioExistencia existencias, RepositorioProducto productos,
-            RepositorioSucursal sucursales, ServicioInventario inventario, ServicioAuditoria auditoria) {
+            RepositorioSucursal sucursales, ServicioInventario inventario, ServicioAuditoria auditoria,
+            ServicioConfirmacionContrasena confirmacionContrasena) {
         this.existencias = existencias;
         this.productos = productos;
         this.sucursales = sucursales;
         this.inventario = inventario;
         this.auditoria = auditoria;
+        this.confirmacionContrasena = confirmacionContrasena;
     }
 
     @GetMapping
@@ -54,7 +58,9 @@ public class ControladorInventario {
     @Transactional
     @PreAuthorize("hasAnyRole('LIDER', 'ENCARGADO')")
     public ResponseEntity<RespuestaExistencia> mover(@Valid @RequestBody SolicitudMovimientoInventario request,
-            @AuthenticationPrincipal UserDetails actor) {
+            @AuthenticationPrincipal UserDetails actor,
+            @RequestHeader(name = "X-Confirm-Password", required = false) String contrasena) {
+        confirmacionContrasena.exigir(contrasena, actor);
         int nuevoSaldo = inventario.ajustar(request.productoId(), request.sucursalId(), request.tipo().trim().toUpperCase(),
                 request.cantidad(), request.motivo(), actor.getUsername());
         auditoria.registrar(actor.getUsername(), rol(actor), request.tipo().trim().toUpperCase(), "Inventario",

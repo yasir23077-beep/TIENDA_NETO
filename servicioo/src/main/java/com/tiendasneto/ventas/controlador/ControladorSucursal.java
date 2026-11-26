@@ -12,6 +12,7 @@ import com.tiendasneto.ventas.modelo.Sucursal;
 import com.tiendasneto.ventas.repositorio.RepositorioSucursal;
 // Importa com.tiendasneto.ventas.servicio.ServicioAuditoria para poder usar ese tipo o paquete en este archivo.
 import com.tiendasneto.ventas.servicio.ServicioAuditoria;
+import com.tiendasneto.ventas.servicio.ServicioConfirmacionContrasena;
 // Importa jakarta.validation.Valid para poder usar ese tipo o paquete en este archivo.
 import jakarta.validation.Valid;
 // Importa org.springframework.http.HttpStatus para poder usar ese tipo o paquete en este archivo.
@@ -42,13 +43,16 @@ public class ControladorSucursal {
     private final RepositorioSucursal repo;
     // Declara un atributo o constante disponible en el ámbito indicado.
     private final ServicioAuditoria auditoria;
+    private final ServicioConfirmacionContrasena confirmacionContrasena;
 
     // Función: Constructor: crea un objeto ControladorSucursal con las dependencias que necesita.
-    public ControladorSucursal(RepositorioSucursal repo, ServicioAuditoria auditoria) {
+    public ControladorSucursal(RepositorioSucursal repo, ServicioAuditoria auditoria,
+            ServicioConfirmacionContrasena confirmacionContrasena) {
         // Asigna o consulta el atributo de esta instancia.
         this.repo = repo;
         // Asigna o consulta el atributo de esta instancia.
         this.auditoria = auditoria;
+        this.confirmacionContrasena = confirmacionContrasena;
     // Cierra el bloque o la expresión que se definió anteriormente.
     }
 
@@ -98,8 +102,26 @@ public class ControladorSucursal {
     // Cierra el bloque o la expresión que se definió anteriormente.
     }
 
+    // Desactiva la sucursal para conservar ventas, inventario y auditoria anteriores.
+    @DeleteMapping("/{id}")
+    @Transactional
+    @PreAuthorize("hasAnyRole('LIDER', 'ENCARGADO')")
+    public ResponseEntity<Void> eliminar(@PathVariable Long id, @AuthenticationPrincipal UserDetails actor,
+            @RequestHeader(name = "X-Confirm-Password", required = false) String contrasena) {
+        confirmacionContrasena.exigir(contrasena, actor);
+        var encontrada = repo.findById(id);
+        if (encontrada.isEmpty()) return ResponseEntity.notFound().build();
+        Sucursal sucursal = encontrada.get();
+        if (!sucursal.isActiva()) return ResponseEntity.noContent().build();
+        sucursal.setActiva(false);
+        repo.save(sucursal);
+        auditoria.registrar(actor.getUsername(), rol(actor), "ELIMINAR", "Sucursal", id,
+                sucursal.getCodigo() + " - " + sucursal.getNombre(), sucursal.getNombre());
+        return ResponseEntity.noContent().build();
+    }
+
     // Registra en auditoria el rol real de quien hizo el cambio.
-    // Función: Normaliza el rol del usuario para guardarlo en auditoría.
+    // Funcion: Normaliza el rol del usuario para guardarlo en auditoria.
     private String rol(UserDetails actor) {
         // Devuelve el resultado calculado por este método o bloque.
         return actor.getAuthorities().iterator().next().getAuthority().replace("ROLE_", "").toLowerCase();

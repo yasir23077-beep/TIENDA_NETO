@@ -8,12 +8,14 @@ import com.tiendasneto.ventas.modelo.UsuarioSistema;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 // Importa java.util.Optional para poder usar ese tipo o paquete en este archivo.
+import java.util.List;
 import java.util.Optional;
 
 // Repositorio JPA para consultar cuentas guardadas en usuarios_sistema.
 public interface RepositorioUsuarioSistema extends JpaRepository<UsuarioSistema, Long> {
     // Busca una cuenta sin distinguir mayusculas en el nombre de usuario.
     Optional<UsuarioSistema> findByUsernameIgnoreCase(String username);
+    List<UsuarioSistema> findByActivoTrueAndRolIgnoreCase(String rol);
     // Comprueba si ya existe el usuario antes de crear una cuenta inicial.
     boolean existsByUsernameIgnoreCase(String username);
     // Comprueba duplicados al editar, excluyendo la cuenta actual.

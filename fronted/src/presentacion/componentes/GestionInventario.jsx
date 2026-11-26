@@ -1,10 +1,13 @@
+// Archivo: GestionInventario.jsx
+// Muestra y filtra las existencias por sucursal, resalta stock bajo y agotado, y permite a usuarios autorizados registrar entradas/salidas con confirmacion de contrasena y exportar el inventario filtrado a CSV.
+
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { listarExistencias, registrarMovimientoInventario } from '../../servicios/servicioInventario'
 import { exportarCsv } from '../../servicios/exportarCsv'
 
 const moneda = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' })
 
-function GestionInventario({ sucursales, puedeAdministrar, onAviso }) {
+function GestionInventario({ sucursales, puedeAdministrar, onAviso, onPedirContrasena }) {
   const [sucursalId, setSucursalId] = useState(() => String(sucursales[0]?.id ?? ''))
   const sucursalActivaId = sucursalId || String(sucursales[0]?.id ?? '')
   const [existencias, setExistencias] = useState([])
@@ -47,7 +50,9 @@ function GestionInventario({ sucursales, puedeAdministrar, onAviso }) {
     setGuardando(true)
     setError('')
     try {
-      await registrarMovimientoInventario({ productoId: Number(productoId), sucursalId: Number(sucursalActivaId), tipo, cantidad: Number(cantidad), motivo: motivo.trim() || null })
+      const contrasena = await onPedirContrasena?.()
+      if (!contrasena) return
+      await registrarMovimientoInventario({ productoId: Number(productoId), sucursalId: Number(sucursalActivaId), tipo, cantidad: Number(cantidad), motivo: motivo.trim() || null }, contrasena)
       setMotivo('')
       await cargar()
       onAviso?.(tipo === 'ENTRADA' ? 'Entrada registrada y existencias actualizadas.' : 'Salida registrada y existencias actualizadas.')

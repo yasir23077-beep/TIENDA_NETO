@@ -36,11 +36,16 @@ export async function crearProducto(datos) {
 }
 
 // Función: Envía cambios del producto elegido.
-export async function actualizarProducto(id, datos) {
+export async function actualizarProducto(id, datos, contrasenaConfirmacion) {
   // Actualiza producto y precio en el catálogo.
   return respuestaJson(await fetch(`/api/productos/${id}`, {
-    method: 'PUT', headers: headersSesion(true), body: JSON.stringify(datos),
+    method: 'PUT', headers: headersSesion(true, contrasenaConfirmacion), body: JSON.stringify(datos),
   }))
+}
+
+export async function eliminarProducto(id, contrasenaConfirmacion) {
+  const respuesta = await fetch(`/api/productos/${id}`, { method: 'DELETE', headers: headersSesion(false, contrasenaConfirmacion) })
+  if (!respuesta.ok) throw new Error((await datosErrorApi(respuesta)).mensaje)
 }
 
 // Función: Consulta las sucursales activas.
@@ -55,4 +60,9 @@ export async function crearSucursal(datos) {
   return respuestaJson(await fetch('/api/sucursales', {
     method: 'POST', headers: headersSesion(true), body: JSON.stringify(datos),
   }))
+}
+
+export async function eliminarSucursal(id, contrasenaConfirmacion) {
+  const respuesta = await fetch(`/api/sucursales/${id}`, { method: 'DELETE', headers: headersSesion(false, contrasenaConfirmacion) })
+  if (!respuesta.ok) throw new Error((await datosErrorApi(respuesta)).mensaje)
 }

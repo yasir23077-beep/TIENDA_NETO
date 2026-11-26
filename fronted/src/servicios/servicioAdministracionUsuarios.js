@@ -28,10 +28,10 @@ export async function crearUsuario(datos) {
 
 // Modifica una cuenta existente; el backend limita esta operacion al encargado.
 // Función: Envía cambios de la cuenta elegida.
-export async function actualizarUsuario(id, datos) {
+export async function actualizarUsuario(id, datos, contrasenaConfirmacion) {
   return respuestaJson(await fetch(`/api/usuarios/${id}`, {
     method: 'PUT',
-    headers: headersSesion(true),
+    headers: headersSesion(true, contrasenaConfirmacion),
     body: JSON.stringify(datos),
   }))
 }

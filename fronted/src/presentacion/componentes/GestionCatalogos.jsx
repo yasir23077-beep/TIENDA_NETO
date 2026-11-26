@@ -1,3 +1,5 @@
+// Archivo: GestionCatalogos.jsx
+// Presenta la administracion del catalogo: permite consultar, buscar, crear y editar productos, y crear o desactivar sucursales/productos segun los permisos recibidos desde el componente raiz.
 // Pantalla de administración de productos, precios y sucursales.
 import { useState } from 'react'
 import Paginacion from './Paginacion'
@@ -5,7 +7,7 @@ import Paginacion from './Paginacion'
 const moneda = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' })
 
 // Función: Presenta los catálogos y permite buscar o modificar datos autorizados.
-function GestionCatalogos({ productos, sucursales, puedeAdministrar, cargandoProductos = false, errorProductos = '', onRecargarCatalogos, onBuscarProducto, onCrearProducto, onActualizarProducto, onCrearSucursal }) {
+function GestionCatalogos({ productos, sucursales, puedeAdministrar, cargandoProductos = false, errorProductos = '', onRecargarCatalogos, onBuscarProducto, onCrearProducto, onActualizarProducto, onCrearSucursal, onEliminarProducto, onEliminarSucursal }) {
   // Estado de entrada para producto nuevo o para los datos del producto editado.
   const [codigoProducto, setCodigoProducto] = useState('')
   const [nombreProducto, setNombreProducto] = useState('')
@@ -131,7 +133,7 @@ function GestionCatalogos({ productos, sucursales, puedeAdministrar, cargandoPro
         <form className="catalog-search" onSubmit={buscarPorId}><label htmlFor="buscar-producto-id">Buscar producto por ID</label><div className="input-group"><input id="buscar-producto-id" className="form-control" type="number" min="1" required value={idBusqueda} onChange={(e) => setIdBusqueda(e.target.value)} placeholder="ID del producto" /><button className="btn btn-outline-dark" disabled={cargandoId}>{cargandoId ? 'Buscando...' : 'Buscar'}</button></div>{errorId && <small className="text-danger" role="alert">{errorId}</small>}{resultadoId === null && <small role="status">Producto no encontrado.</small>}{resultadoId && <p role="status">Encontrado: {resultadoId.nombre} · Código {resultadoId.codigo} · ID {resultadoId.id}</p>}</form>
         <div className="table-responsive catalog-table-wrap"><table className="table align-middle">
           <thead><tr><th>Código</th><th>Producto</th><th>Categoría</th><th className="text-end">Precio</th>{puedeAdministrar && <th>Acción</th>}</tr></thead>
-          <tbody>{cargandoProductos ? <tr><td colSpan={puedeAdministrar ? 5 : 4} role="status">Cargando productos...</td></tr> : errorProductos ? <tr><td colSpan={puedeAdministrar ? 5 : 4} className="text-danger" role="alert">{errorProductos}</td></tr> : productosPagina.map((item) => <tr key={item.id}><td><span className="badge text-bg-light">{item.codigo}</span></td><td className="fw-semibold">{item.nombre}</td><td>{item.categoria || 'General'}</td><td className="text-end fw-bold">{moneda.format(item.precio)}</td>{puedeAdministrar && <td><button className="btn btn-outline-dark btn-sm" type="button" onClick={() => editarProducto(item)}>Editar</button></td>}</tr>)}
+          <tbody>{cargandoProductos ? <tr><td colSpan={puedeAdministrar ? 5 : 4} role="status">Cargando productos...</td></tr> : errorProductos ? <tr><td colSpan={puedeAdministrar ? 5 : 4} className="text-danger" role="alert">{errorProductos}</td></tr> : productosPagina.map((item) => <tr key={item.id}><td><span className="badge text-bg-light">{item.codigo}</span></td><td className="fw-semibold">{item.nombre}</td><td>{item.categoria || 'General'}</td><td className="text-end fw-bold">{moneda.format(item.precio)}</td>{puedeAdministrar && <td className="text-nowrap"><button className="btn btn-outline-dark btn-sm me-2" type="button" onClick={() => editarProducto(item)}>Editar</button><button className="btn btn-outline-danger btn-sm" type="button" onClick={() => onEliminarProducto(item)}>Eliminar</button></td>}</tr>)}
             {!cargandoProductos && !errorProductos && productosFiltrados.length === 0 && <tr><td colSpan={puedeAdministrar ? 5 : 4} className="text-center text-muted py-4">{productos.length ? 'No hay productos que coincidan con la busqueda.' : 'No hay registros.'}</td></tr>}</tbody>
         </table></div>
         <Paginacion total={productosFiltrados.length} pagina={paginaProductosActual} onCambiar={setPaginaProductos} etiqueta="productos" />
@@ -148,7 +150,7 @@ function GestionCatalogos({ productos, sucursales, puedeAdministrar, cargandoPro
         </form>}
         {!puedeAdministrar && <p className="catalog-readonly">Consulta las sucursales. Solo líderes y encargados pueden modificarlas.</p>}
         <div className="branch-list">{sucursalesFiltradas.map((sucursal) => <article className="branch-item" key={sucursal.id}>
-          <span className="branch-icon">⌖</span><span><small>{sucursal.codigo}</small><strong>{sucursal.nombre}</strong></span><i>Activa</i>
+          <span className="branch-icon">⌖</span><span><small>{sucursal.codigo}</small><strong>{sucursal.nombre}</strong></span><i>Activa</i>{puedeAdministrar && <button className="btn btn-outline-danger btn-sm ms-auto" type="button" onClick={() => onEliminarSucursal(sucursal)}>Eliminar</button>}
         </article>)}{!sucursalesFiltradas.length && <p className="catalog-readonly">{sucursales.length ? 'No hay sucursales que coincidan.' : 'No hay sucursales registradas.'}</p>}</div>
       </section>
     </div>

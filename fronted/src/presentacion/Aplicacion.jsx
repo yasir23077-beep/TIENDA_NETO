@@ -1,3 +1,5 @@
+// Archivo: Aplicacion.jsx
+// Es el componente raiz de la interfaz: coordina sesion, navegacion, carga de datos y permisos, y conecta las pantallas con los servicios de ventas, inventario, catalogos, usuarios y auditoria.
 // Componente raíz: administra sesión, pestañas, ventas, catálogos y auditoría.
 import { useEffect, useRef, useState } from 'react'
 import FormularioVenta from './componentes/FormularioVenta'
@@ -10,10 +12,11 @@ import TablaAuditoria from './componentes/TablaAuditoria'
 import AdministracionUsuarios from './componentes/AdministracionUsuarios'
 import Paginacion from './componentes/Paginacion'
 import AvisoFlotante from './componentes/AvisoFlotante'
+import ConfirmacionAccion from './componentes/ConfirmacionAccion'
 import { cerrarSesion as cerrarSesionApi, obtenerSesion } from '../servicios/servicioAutenticacion'
 import { listarAuditoria } from '../servicios/servicioAuditoria'
 import { actualizarUsuario as actualizarUsuarioApi, crearUsuario, listarUsuarios } from '../servicios/servicioAdministracionUsuarios'
-import { actualizarProducto, crearProducto, crearSucursal, listarProductos, listarSucursales, obtenerProducto } from '../servicios/servicioCatalogo'
+import { actualizarProducto, crearProducto, crearSucursal, eliminarProducto, eliminarSucursal, listarProductos, listarSucursales, obtenerProducto } from '../servicios/servicioCatalogo'
 import { actualizarVenta, cancelarVenta, crearVentaLote, devolverVenta, listarVentas } from '../servicios/servicioVenta'
 import { listarExistencias } from '../servicios/servicioInventario'
 import { exportarCsv } from '../servicios/exportarCsv'
@@ -24,6 +27,8 @@ const moneda = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MX
 function Aplicacion() {
   // Permite cerrar el menú desplegable desde sus opciones de navegación.
   const menuPrincipalRef = useRef(null)
+  const resolverConfirmacionRef = useRef(null)
+  const [solicitudConfirmacion, setSolicitudConfirmacion] = useState(null)
   // Recupera la sesión de la pestaña del navegador; JSON inválido abre el login.
   const [usuarioActual, setUsuarioActual] = useState(null)
   const [verificandoSesion, setVerificandoSesion] = useState(true)
@@ -61,6 +66,21 @@ function Aplicacion() {
   const [usuarios, setUsuarios] = useState([])
   const [cargandoUsuarios, setCargandoUsuarios] = useState(false)
   const [errorUsuarios, setErrorUsuarios] = useState('')
+  const puedeGestionarUsuarios = ['cajero', 'encargado'].includes(usuarioActual?.role)
+
+  // Las acciones delicadas muestran primero una simulacion de huella y luego piden la contrasena real.
+  // La simulacion solo es demostrativa; la autorizacion efectiva sigue validandose en el backend.
+  const pedirConfirmacion = (solicitud) => new Promise((resolve) => {
+    resolverConfirmacionRef.current = resolve
+    setSolicitudConfirmacion({ ...solicitud, requiereHuellaSimulada: Boolean(solicitud.requiereContrasena) })
+  })
+
+  const resolverConfirmacion = (resultado) => {
+    const resolver = resolverConfirmacionRef.current
+    resolverConfirmacionRef.current = null
+    setSolicitudConfirmacion(null)
+    resolver?.(resultado)
+  }
 
   useEffect(() => {
     // Evita cambiar estado si la respuesta llega despues de desmontar el componente.
@@ -159,9 +179,9 @@ function Aplicacion() {
     return () => { activa = false }
   }, [pestana, usuarioActual])
 
-  // Consulta las cuentas solo cuando el encargado abre la pestana de usuarios.
+  // Consulta las cuentas cuando el cajero o encargado abre la pestana de usuarios.
   useEffect(() => {
-    if (pestana !== 'usuarios' || usuarioActual?.role !== 'encargado') return
+    if (pestana !== 'usuarios' || !puedeGestionarUsuarios) return
     let activa = true
     setCargandoUsuarios(true)
     setErrorUsuarios('')
@@ -170,7 +190,7 @@ function Aplicacion() {
       .catch((error) => { if (activa) setErrorUsuarios(error.message) })
       .finally(() => { if (activa) setCargandoUsuarios(false) })
     return () => { activa = false }
-  }, [pestana, usuarioActual])
+  }, [pestana, puedeGestionarUsuarios])
 
   // Función: Guarda el perfil de usuario confirmado por el servidor.
   const iniciarSesion = (usuario) => {
@@ -213,7 +233,8 @@ function Aplicacion() {
   const puedeEditar = puedeModificar
   const puedeEliminar = puedeModificar
   const puedeGestionarCatalogos = puedeModificar
-  // El encargado conserva el acceso exclusivo a auditoria y gestion de usuarios.
+  // Cajero y encargado pueden administrar cuentas con los controles definidos en el backend.
+  // El encargado conserva el acceso exclusivo a la bitácora y a crear cuentas.
   const puedeAdministrar = usuarioActual?.role === 'encargado'
 
   if (verificandoSesion) return <div className="loading-overlay"><div className="loading-dialog"><span className="spinner-border text-primary" /><strong>Verificando sesión</strong></div></div>
@@ -224,7 +245,14 @@ function Aplicacion() {
   const guardar = async (datos) => {
     try {
       if (enEdicion) {
-        await actualizarVenta(enEdicion.id, datos)
+        const contrasena = await pedirConfirmacion({
+          titulo: 'Confirmar actualización de venta',
+          texto: 'Esta acción modifica el ticket y ajusta las existencias. Confirma tu contraseña para continuar.',
+          requiereContrasena: true,
+          boton: 'Guardar cambios',
+        })
+        if (!contrasena) return false
+        await actualizarVenta(enEdicion.id, datos, contrasena)
         setMensaje({ texto: 'Venta actualizada correctamente.' })
       } else {
         const lineas = await crearVentaLote(datos)
@@ -235,7 +263,13 @@ function Aplicacion() {
       setEnEdicion(null)
       await recargar()
       const sucursal = sucursales.find((item) => item.nombre === sucursalActual)
-      if (sucursal) setExistenciasSucursal(await listarExistencias(sucursal.id))
+      if (sucursal) {
+        try {
+          setExistenciasSucursal(await listarExistencias(sucursal.id))
+        } catch (error) {
+          setMensaje({ texto: `La venta se guardo, pero no se pudo refrescar el inventario: ${error.message}`, error: true })
+        }
+      }
       return true
     } catch (error) {
       setMensaje({ texto: `No se pudo guardar la venta: ${error.message}`, error: true })
@@ -248,9 +282,15 @@ function Aplicacion() {
   const cancelarTicket = async (venta) => {
     const motivo = window.prompt('Motivo de cancelación del ticket:')
     if (!motivo?.trim()) return
-    if (!window.confirm('Cancelar el ticket completo? Se conservará en el historial.')) return
+    const contrasena = await pedirConfirmacion({
+      titulo: 'Cancelar ticket',
+      texto: 'Las piezas pendientes regresarán al inventario y la cancelación quedará registrada. Confirma tu contraseña para continuar.',
+      requiereContrasena: true,
+      boton: 'Cancelar ticket',
+    })
+    if (!contrasena) return
     try {
-      await cancelarVenta(venta.id, { motivo: motivo.trim() })
+      await cancelarVenta(venta.id, { motivo: motivo.trim() }, contrasena)
       setMensaje({ texto: 'Ticket cancelado. Las piezas pendientes regresaron al inventario.' })
       if (enEdicion?.id === venta.id) setEnEdicion(null)
       await recargar()
@@ -301,13 +341,37 @@ function Aplicacion() {
   // Función: Envía cambios del producto y refresca el catálogo.
   const actualizarProductoCatalogo = async (id, datos) => {
     try {
-      await actualizarProducto(id, datos)
+      const contrasena = await pedirConfirmacion({
+        titulo: 'Confirmar cambios del producto',
+        texto: 'Vas a actualizar información o precio del producto. Confirma tu contraseña para guardar.',
+        requiereContrasena: true,
+        boton: 'Guardar cambios',
+      })
+      if (!contrasena) return false
+      await actualizarProducto(id, datos, contrasena)
       setMensaje({ texto: 'Producto y precio actualizados.' })
       await cargarCatalogos()
       return true
     } catch (error) {
       setMensaje({ texto: `No se pudo actualizar el producto: ${error.message}`, error: true })
       throw error
+    }
+  }
+
+  const eliminarProductoCatalogo = async (producto) => {
+    const contrasena = await pedirConfirmacion({
+      titulo: 'Eliminar producto',
+      texto: `Se desactivará ${producto.nombre} del catálogo. Las ventas y movimientos anteriores se conservarán. Confirma tu contraseña.`,
+      requiereContrasena: true,
+      boton: 'Eliminar producto',
+    })
+    if (!contrasena) return
+    try {
+      await eliminarProducto(producto.id, contrasena)
+      setMensaje({ texto: `Producto ${producto.nombre} desactivado. Se conserva su historial.` })
+      await cargarCatalogos()
+    } catch (error) {
+      setMensaje({ texto: `No se pudo eliminar el producto: ${error.message}`, error: true })
     }
   }
 
@@ -322,6 +386,23 @@ function Aplicacion() {
     } catch (error) {
       setMensaje({ texto: `No se pudo agregar la sucursal: ${error.message}`, error: true })
       return false
+    }
+  }
+
+  const eliminarSucursalCatalogo = async (sucursal) => {
+    const contrasena = await pedirConfirmacion({
+      titulo: 'Eliminar sucursal',
+      texto: `Se desactivará ${sucursal.nombre}. Sus ventas e inventario histórico se conservarán. Confirma tu contraseña.`,
+      requiereContrasena: true,
+      boton: 'Eliminar sucursal',
+    })
+    if (!contrasena) return
+    try {
+      await eliminarSucursal(sucursal.id, contrasena)
+      setMensaje({ texto: `Sucursal ${sucursal.nombre} desactivada. Se conserva su historial.` })
+      await cargarCatalogos()
+    } catch (error) {
+      setMensaje({ texto: `No se pudo eliminar la sucursal: ${error.message}`, error: true })
     }
   }
 
@@ -349,7 +430,16 @@ function Aplicacion() {
   // Función: Envía al servidor los cambios de una cuenta.
   const actualizarUsuarioAdmin = async (id, datos) => {
     try {
-      await actualizarUsuarioApi(id, datos)
+      const contrasena = await pedirConfirmacion({
+        titulo: 'Confirmar cambios de usuario',
+        texto: usuarioActual?.role === 'cajero'
+          ? 'Ingresa la contraseña de un encargado activo para autorizar la edición o desactivación de esta cuenta.'
+          : 'Este cambio modifica permisos o acceso a una cuenta. Confirma tu contraseña para continuar.',
+        requiereContrasena: true,
+        boton: 'Guardar cambios',
+      })
+      if (!contrasena) return false
+      await actualizarUsuarioApi(id, datos, contrasena)
       setMensaje({ texto: 'Usuario actualizado correctamente.' })
       try {
         setUsuarios(await listarUsuarios())
@@ -441,6 +531,7 @@ function Aplicacion() {
   return (
     <div className="erp-app">
       <AvisoFlotante mensaje={mensaje} onCerrar={setMensaje} />
+      <ConfirmacionAccion solicitud={solicitudConfirmacion} onResolver={resolverConfirmacion} />
       {/* Barra de identidad, sucursal y sesión activa. */}
       <header className="erp-header">
         <div className="erp-brand"><LogoNeto /><span className="erp-brand-word"><small>SISTEMA DE VENTAS</small></span></div>
@@ -463,10 +554,10 @@ function Aplicacion() {
               <button type="button" className={`erp-menu-item ${pestana === 'catalogos' ? 'active' : ''}`} onClick={() => navegarDesdeMenu('catalogos')}><span aria-hidden="true">▦</span> Productos y sucursales</button>
               <button type="button" className={`erp-menu-item ${pestana === 'inventario' ? 'active' : ''}`} onClick={() => navegarDesdeMenu('inventario')}><span aria-hidden="true">▣</span> Inventario</button>
             </div>
-            {puedeAdministrar && <div className="erp-menu-group">
+            {(puedeGestionarUsuarios || puedeAdministrar) && <div className="erp-menu-group">
               <span className="erp-menu-group-title">ADMINISTRACIÓN</span>
-              <button type="button" className={`erp-menu-item ${pestana === 'usuarios' ? 'active' : ''}`} onClick={() => navegarDesdeMenu('usuarios')}><span aria-hidden="true">♙</span> Usuarios</button>
-              <button type="button" className={`erp-menu-item ${pestana === 'auditoria' ? 'active' : ''}`} onClick={() => navegarDesdeMenu('auditoria')}><span aria-hidden="true">◷</span> Auditoría</button>
+              {puedeGestionarUsuarios && <button type="button" className={`erp-menu-item ${pestana === 'usuarios' ? 'active' : ''}`} onClick={() => navegarDesdeMenu('usuarios')}><span aria-hidden="true">♙</span> Usuarios</button>}
+              {puedeAdministrar && <button type="button" className={`erp-menu-item ${pestana === 'auditoria' ? 'active' : ''}`} onClick={() => navegarDesdeMenu('auditoria')}><span aria-hidden="true">◷</span> Auditoría</button>}
             </div>}
             <div className="erp-menu-group erp-menu-session">
               <span className="erp-menu-group-title">SESIÓN</span>
@@ -543,9 +634,9 @@ function Aplicacion() {
         </section>}
 
         {/* Mantenimiento de los catálogos de productos y sucursales. */}
-        {pestana === 'catalogos' && <GestionCatalogos productos={productos} sucursales={sucursales} puedeAdministrar={puedeGestionarCatalogos} cargandoProductos={cargandoProductos} errorProductos={errorProductos} onRecargarCatalogos={cargarCatalogos} onBuscarProducto={obtenerProducto} onCrearProducto={guardarProducto} onActualizarProducto={actualizarProductoCatalogo} onCrearSucursal={guardarSucursal} />}
-        {pestana === 'inventario' && <GestionInventario sucursales={sucursales} puedeAdministrar={puedeGestionarCatalogos} onAviso={(texto) => setMensaje({ texto })} />}
-        {pestana === 'usuarios' && puedeAdministrar && <AdministracionUsuarios usuarios={usuarios} cargando={cargandoUsuarios} error={errorUsuarios} onCrear={guardarUsuario} onActualizar={actualizarUsuarioAdmin} />}
+        {pestana === 'catalogos' && <GestionCatalogos productos={productos} sucursales={sucursales} puedeAdministrar={puedeGestionarCatalogos} cargandoProductos={cargandoProductos} errorProductos={errorProductos} onRecargarCatalogos={cargarCatalogos} onBuscarProducto={obtenerProducto} onCrearProducto={guardarProducto} onActualizarProducto={actualizarProductoCatalogo} onCrearSucursal={guardarSucursal} onEliminarProducto={eliminarProductoCatalogo} onEliminarSucursal={eliminarSucursalCatalogo} />}
+        {pestana === 'inventario' && <GestionInventario sucursales={sucursales} puedeAdministrar={puedeGestionarCatalogos} onAviso={(texto) => setMensaje({ texto })} onPedirContrasena={() => pedirConfirmacion({ titulo: 'Confirmar movimiento de inventario', texto: 'Este movimiento cambia existencias de la sucursal. Confirma tu contraseña para registrarlo.', requiereContrasena: true, boton: 'Registrar movimiento' })} />}
+        {pestana === 'usuarios' && puedeGestionarUsuarios && <AdministracionUsuarios usuarios={usuarios} cargando={cargandoUsuarios} error={errorUsuarios} onCrear={guardarUsuario} onActualizar={actualizarUsuarioAdmin} puedeCrear={puedeAdministrar} esCajero={usuarioActual.role === 'cajero'} usuarioUsername={usuarioActual.username} />}
         {/* Bitácora restringida visualmente al perfil encargado. */}
         {pestana === 'auditoria' && puedeAdministrar && <TablaAuditoria registros={auditoria} cargando={cargandoAuditoria} error={errorAuditoria} />}
         <footer className="page-footer"><span>NETO VENTAS</span><span>Administración de sucursal · MXN</span></footer>
