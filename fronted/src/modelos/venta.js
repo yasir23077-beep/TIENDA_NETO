@@ -5,7 +5,7 @@
 
 /** Convierte valores del formulario a los tipos que espera el backend. */
 // Función: Limpia y convierte los datos de venta a los tipos que espera el servidor.
-export function normalizarVenta({ producto, cantidad, precioUnitario, sucursal }) {
+export function normalizarVenta({ producto, cantidad, precioUnitario, sucursal, formaPago }) {
   return {
     // El nombre se recorta para evitar espacios ingresados al principio o final.
     producto: producto.trim(),
@@ -13,6 +13,7 @@ export function normalizarVenta({ producto, cantidad, precioUnitario, sucursal }
     cantidad: Number(cantidad),
     precioUnitario: Number(precioUnitario),
     sucursal,
+    formaPago,
   }
 }
 

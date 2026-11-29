@@ -73,6 +73,8 @@ public class Venta {
     @Column(length = 140)
     // Declara un atributo o constante disponible en el ámbito indicado.
     private String sucursal;
+    @Column(nullable = false, length = 20, columnDefinition = "varchar(20) default 'EFECTIVO'")
+    private String formaPago = "EFECTIVO";
 
     // Constructor vacío que JPA necesita para reconstruir la entidad al leerla de MySQL.
     public Venta() {}
@@ -131,5 +133,7 @@ public class Venta {
     public String getSucursal() { return sucursal; }
     // Función: Asigna o actualiza el valor de sucursal dentro del objeto.
     public void setSucursal(String sucursal) { this.sucursal = sucursal; }
+    public String getFormaPago() { return formaPago == null || formaPago.isBlank() ? "EFECTIVO" : formaPago; }
+    public void setFormaPago(String formaPago) { this.formaPago = formaPago; }
 // Cierra el bloque o la expresión que se definió anteriormente.
 }

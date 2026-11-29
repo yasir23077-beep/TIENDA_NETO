@@ -8,6 +8,10 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   // Registra el complemento de React en el proceso de compilación.
   plugins: [react()],
+  build: {
+    // Omite el minificador nativo de Lightning CSS en entornos Windows sin su binario.
+    cssMinify: false,
+  },
   server: {
     // Acepta el dominio HTTPS específico que ngrok reenvía al servidor de Vite.
     allowedHosts: ['proved-revolving-oink.ngrok-free.dev'],

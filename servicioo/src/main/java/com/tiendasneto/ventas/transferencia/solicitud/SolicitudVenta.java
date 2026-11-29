@@ -12,6 +12,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 // Importa jakarta.validation.constraints.Positive para poder usar ese tipo o paquete en este archivo.
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Pattern;
 // Importa jakarta.validation.constraints.Size para poder usar ese tipo o paquete en este archivo.
 import jakarta.validation.constraints.Size;
 // Importa java.math.BigDecimal para poder usar ese tipo o paquete en este archivo.
@@ -48,6 +49,8 @@ public record SolicitudVenta(
         // Aplica la anotación @Size a la declaración que sigue.
         @Size(max = 140, message = "El nombre de sucursal no puede superar 140 caracteres.")
         // Declara un valor local usado por la lógica de este bloque.
-        String sucursal
+        String sucursal,
+        @Pattern(regexp = "EFECTIVO|TARJETA", message = "La forma de pago debe ser efectivo o tarjeta.")
+        String formaPago
 // Continúa la expresión o declaración iniciada en las líneas cercanas.
 ) {}

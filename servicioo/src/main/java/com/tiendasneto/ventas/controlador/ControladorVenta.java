@@ -73,6 +73,7 @@ public class ControladorVenta {
         venta.setProductoId(producto.getId());
         venta.setCantidad(request.cantidad());
         venta.setSucursal(sucursal.getNombre());
+        venta.setFormaPago(request.formaPago() == null ? "EFECTIVO" : request.formaPago());
         venta.setPrecioUnitario(producto.getPrecio());
         venta.setTotal(producto.getPrecio().multiply(BigDecimal.valueOf(request.cantidad())));
         inventario.descontarVenta(producto.getId(), sucursal.getId(), request.cantidad(), actor.getUsername(), "venta directa");
@@ -105,6 +106,7 @@ public class ControladorVenta {
             linea.setPrecioUnitario(producto.getPrecio());
             linea.setTotal(producto.getPrecio().multiply(BigDecimal.valueOf(item.cantidad())));
             linea.setSucursal(sucursal.getNombre());
+            linea.setFormaPago(request.formaPago());
             linea.setInventarioAplicado(true);
             detalle.add(linea);
         }
@@ -216,6 +218,7 @@ public class ControladorVenta {
         venta.setInventarioAplicado(true);
         venta.setCantidad(request.cantidad());
         venta.setSucursal(sucursal.getNombre());
+        if (request.formaPago() != null) venta.setFormaPago(request.formaPago());
         venta.setPrecioUnitario(producto.getPrecio());
         venta.setTotal(producto.getPrecio().multiply(BigDecimal.valueOf(request.cantidad())));
         Venta guardada = repo.save(venta);

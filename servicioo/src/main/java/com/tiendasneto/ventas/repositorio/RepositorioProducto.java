@@ -20,6 +20,7 @@ public interface RepositorioProducto extends JpaRepository<Producto, Long> {
     List<Producto> findByActivoTrueOrderByNombreAsc();
     // Comprueba si un código ya está registrado, ignorando mayúsculas.
     boolean existsByCodigoIgnoreCase(String codigo);
+    boolean existsByNombreIgnoreCase(String nombre);
     // Comprueba duplicados al editar y excluye el producto que se está modificando.
     boolean existsByCodigoIgnoreCaseAndIdNot(String codigo, Long id);
     // Busca el precio oficial por nombre para calcular una venta.

@@ -516,12 +516,13 @@ function Aplicacion() {
 
   const exportarVentas = () => exportarCsv('ventas', [
     'Folio', 'Fecha', 'Sucursal', 'Producto', 'Cantidad original', 'Cantidad devuelta', 'Cantidad neta',
-    'Precio unitario MXN', 'Total original MXN', 'Total neto MXN', 'Estado', 'Motivo',
+    'Precio unitario MXN', 'Total original MXN', 'Total neto MXN', 'Forma de pago', 'Estado', 'Motivo',
   ], ventasFiltradas.map((venta) => [
     venta.folio || `REG-${venta.id}`, venta.fecha ? new Date(venta.fecha).toLocaleString('es-MX') : '',
     venta.sucursal || 'Sin sucursal', venta.producto, venta.cantidad, venta.cantidadDevuelta ?? 0,
     venta.cantidadNeta ?? venta.cantidad, Number(venta.precioUnitario), Number(venta.total),
-    Number(venta.totalNeto ?? venta.total), venta.estado ?? 'ACTIVA', venta.motivoEstado ?? '',
+    Number(venta.totalNeto ?? venta.total), venta.formaPago === 'TARJETA' ? 'Tarjeta bancaria' : 'Efectivo',
+    venta.estado ?? 'ACTIVA', venta.motivoEstado ?? '',
   ]))
 
   const exportarResumen = () => exportarCsv('resumen-sucursales',

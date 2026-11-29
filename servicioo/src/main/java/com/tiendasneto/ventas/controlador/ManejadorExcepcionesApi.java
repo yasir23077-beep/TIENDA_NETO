@@ -12,6 +12,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 // Importa org.springframework.web.bind.annotation.RestControllerAdvice para poder usar ese tipo o paquete en este archivo.
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 // Importa java.util.LinkedHashMap para poder usar ese tipo o paquete en este archivo.
 import java.util.LinkedHashMap;
@@ -22,6 +23,12 @@ import java.util.Map;
 @RestControllerAdvice
 // Declara class ManejadorExcepcionesApi y define su bloque de implementación.
 public class ManejadorExcepcionesApi {
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, Object>> manejarEstadoHttp(ResponseStatusException exception) {
+        String mensaje = exception.getReason() == null ? "No se pudo completar la solicitud." : exception.getReason();
+        return ResponseEntity.status(exception.getStatusCode()).body(Map.of("mensaje", mensaje));
+    }
+
     ///////// Aplica la anotación @ExceptionHandler a la declaración que sigue.
     @ExceptionHandler(MethodArgumentNotValidException.class)
     // Función: Convierte errores de validación en una respuesta JSON entendible.

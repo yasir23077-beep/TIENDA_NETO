@@ -12,6 +12,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 // Importa jakarta.validation.constraints.Positive para poder usar ese tipo o paquete en este archivo.
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Pattern;
 // Importa jakarta.validation.constraints.Size para poder usar ese tipo o paquete en este archivo.
 import jakarta.validation.constraints.Size;
 // Importa java.util.List para poder usar ese tipo o paquete en este archivo.
@@ -32,7 +33,10 @@ public record SolicitudVentaMultiple(
         // Aplica la anotación @Size a la declaración que sigue.
         @Size(max = 100, message = "Una venta admite hasta 100 productos diferentes.")
         // Declara un valor local usado por la lógica de este bloque.
-        List<@Valid Detalle> productos
+        List<@Valid Detalle> productos,
+        @NotBlank(message = "Selecciona una forma de pago.")
+        @Pattern(regexp = "EFECTIVO|TARJETA", message = "La forma de pago debe ser efectivo o tarjeta.")
+        String formaPago
 // Continúa la expresión o declaración iniciada en las líneas cercanas.
 ) {
     /** Identificador y cantidad de un producto incluido en el cobro. */

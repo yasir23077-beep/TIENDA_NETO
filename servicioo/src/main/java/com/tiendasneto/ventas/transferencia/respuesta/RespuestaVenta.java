@@ -15,7 +15,7 @@ public record RespuestaVenta(Long id, String folio, String producto, Integer can
                             // Continúa la expresión o declaración iniciada en las líneas cercanas.
                             BigDecimal total, LocalDateTime fecha, String sucursal, String estado,
                             int cantidadDevuelta, int cantidadNeta, BigDecimal totalNeto,
-                            String motivoEstado, LocalDateTime fechaEstado) {
+                            String motivoEstado, LocalDateTime fechaEstado, String formaPago) {
     // Función: Convierte una entidad de base de datos a una respuesta segura de la API.
     public static RespuestaVenta desde(Venta venta) {
         // Devuelve el resultado calculado por este método o bloque.
@@ -26,7 +26,7 @@ public record RespuestaVenta(Long id, String folio, String producto, Integer can
                 // Ejecuta esta instrucción de la lógica actual.
                 venta.getPrecioUnitario(), venta.getTotal(), venta.getFecha(), venta.getSucursal(),
                 venta.getEstado() == null ? "ACTIVA" : venta.getEstado(), devuelta, neta, totalNeto,
-                venta.getMotivoEstado(), venta.getFechaEstado());
+                venta.getMotivoEstado(), venta.getFechaEstado(), venta.getFormaPago());
     // Cierra el bloque o la expresión que se definió anteriormente.
     }
 // Cierra el bloque o la expresión que se definió anteriormente.

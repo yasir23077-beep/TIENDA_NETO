@@ -666,6 +666,55 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .login-mobile-brand { margin-bottom: 34px; }
   .page-footer { gap: 10px; font-size: 9px; }
 }
+
+.payment-method-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.payment-method-option { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 11px; border: 1px solid #d8e2ec; border-radius: 10px; color: #53687d; background: #fff; cursor: pointer; font-size: 12px; font-weight: 700; transition: border-color .16s ease, background .16s ease, color .16s ease, box-shadow .16s ease; }
+.payment-method-option input { position: absolute; opacity: 0; pointer-events: none; }
+.payment-method-option.selected { border-color: #1c5792; color: #153b66; background: #eef5fc; box-shadow: inset 0 0 0 1px #1c5792; }
+.payment-method-option:focus-within { outline: 3px solid #f2a14e80; outline-offset: 2px; }
+.payment-method-option:hover { border-color: #8eabc7; }
+@media (max-width: 430px) { .payment-method-picker { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+/* Acabado uniforme para el trabajo diario en todos los módulos. */
+.erp-app { min-height: 100vh; }
+.erp-page { padding-top: 32px; }
+.erp-breadcrumb { display: flex; align-items: center; gap: 9px; color: #8a99a9; }
+.erp-breadcrumb b { color: #c3ccd5; }
+.erp-page-heading { padding-bottom: 4px; }
+.erp-page-heading h1 { line-height: 1.16; }
+.erp-page-heading p { max-width: 68ch; line-height: 1.6; }
+.erp-menu-dropdown { border-radius: 10px; }
+.erp-menu-trigger { border-radius: 10px; }
+.erp-menu-panel { border: 1px solid #e1e8ef; border-radius: 14px; box-shadow: 0 18px 42px #102f5030; }
+.erp-menu-item { border-radius: 9px; }
+.erp-sidebar { border: 1px solid #ffffff18; }
+.sidebar-heading { min-height: 82px; }
+.side-link { transition: background .16s ease, padding .16s ease; }
+.side-link:hover { padding-left: 19px; }
+.erp-main-content { min-width: 0; }
+.content-card { overflow: hidden; }
+.catalog-grid { align-items: start; }
+.catalog-card { min-width: 0; }
+.catalog-search { display: block; }
+.catalog-search .form-control { margin-top: 7px; }
+.catalog-form, .branch-form { align-items: end; }
+.branch-item { border: 1px solid #e8edf3; transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease; }
+.branch-item:hover { transform: translateY(-2px); border-color: #cbd9e7; box-shadow: 0 7px 18px #17395b0c; }
+.branch-item i { font-style: normal; }
+.catalog-table-wrap { margin-top: 14px; }
+.catalog-table-wrap .table { min-width: 540px; }
+.erp-main-content .table-responsive { box-shadow: 0 2px 8px #17395b06; }
+.erp-main-content .table thead th { letter-spacing: .9px; }
+.erp-main-content .table tbody tr:last-child td { border-bottom: 0; }
+.quick-tip { border: 1px solid #e4ebf2; background: linear-gradient(135deg, #fff, #f7faff); }
+.date-chip { border: 1px solid #e3eaf1; box-shadow: 0 3px 10px #17395b08; font-weight: 750; letter-spacing: .7px; }
+.page-footer { border-top: 1px solid #e4eaf1; }
+
+@media (max-width: 680px) {
+  .erp-page { padding-top: 20px; }
+  .erp-menu-panel { max-width: calc(100vw - 24px); }
+  .catalog-table-wrap .table { min-width: 500px; }
 }

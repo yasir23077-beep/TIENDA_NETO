@@ -10,6 +10,7 @@ function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursal
   const [busquedaProducto, setBusquedaProducto] = useState('')
   const [cantidad, setCantidad] = useState(1)
   const [sucursal, setSucursal] = useState(ventaEnEdicion?.sucursal ?? sucursalActual ?? '')
+  const [formaPago, setFormaPago] = useState('EFECTIVO')
   const [carrito, setCarrito] = useState([])
   const [guardando, setGuardando] = useState(false)
   const [errorProducto, setErrorProducto] = useState('')
@@ -34,6 +35,7 @@ function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursal
     setProductoId(producto ? String(producto.id) : '')
     setCantidad(ventaEnEdicion.cantidad)
     setSucursal(ventaEnEdicion.sucursal ?? sucursalActual ?? '')
+    setFormaPago(ventaEnEdicion.formaPago ?? 'EFECTIVO')
   }, [ventaEnEdicion, productos, sucursalActual])
 
   // Elige automaticamente la sucursal disponible al iniciar una venta nueva.
@@ -109,6 +111,7 @@ function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursal
           cantidad,
           precioUnitario: productoSeleccionado.precio,
           sucursal,
+          formaPago,
         }))
         if (exito) onCancelar()
       } finally {
@@ -124,6 +127,7 @@ function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursal
     try {
       const exito = await onGuardar({
         sucursal,
+        formaPago,
         productos: carrito.map((item) => ({ productoId: item.productoId, cantidad: item.cantidad })),
       })
       if (exito) {
@@ -177,6 +181,20 @@ function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursal
           <label htmlFor="cantidad" className="form-label">Cantidad</label>
           <input id="cantidad" type="number" min="1" step="1" className="form-control" value={cantidad}
             onChange={(e) => setCantidad(e.target.value)} required disabled={guardando} />
+        </div>
+        <div className="col-md-4">
+          <span className="form-label d-block">Forma de pago</span>
+          <div className="payment-method-picker" role="group" aria-label="Selecciona la forma de pago">
+            <label className={`payment-method-option ${formaPago === 'EFECTIVO' ? 'selected' : ''}`}>
+              <input type="radio" name="forma-pago" value="EFECTIVO" checked={formaPago === 'EFECTIVO'} onChange={() => setFormaPago('EFECTIVO')} disabled={guardando} />
+              <span aria-hidden="true">💵</span><span>Efectivo</span>
+            </label>
+            <label className={`payment-method-option ${formaPago === 'TARJETA' ? 'selected' : ''}`}>
+              <input type="radio" name="forma-pago" value="TARJETA" checked={formaPago === 'TARJETA'} onChange={() => setFormaPago('TARJETA')} disabled={guardando} />
+              <span aria-hidden="true">💳</span><span>Tarjeta bancaria</span>
+            </label>
+          </div>
+          <small className="catalog-hint">Solo se registra la forma de pago; no se guardan datos de la tarjeta.</small>
         </div>
         <div className="col-sm-4 col-md-3">
           <label htmlFor="precio" className="form-label">Precio unitario</label>
