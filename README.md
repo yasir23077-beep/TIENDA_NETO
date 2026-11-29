@@ -126,7 +126,6 @@ El código fuente permanece en las rutas convencionales de cada módulo (`fronte
 
 - [Índice de documentos](docs/README.md)
 - [Guía de Docker](docs/DOCKER.md)
-- [Documentación de Docker e inventario](docs/DOCUMENTACION_DOCKER_E_INVENTARIO.md)
 - [Avances para la presentación](docs/AVANCES_PROYECTO_PRESENTACION.md)
 - [Casos de prueba y ubicación de pruebas](tests/README.md)
 - [Datos y base de datos](data/database/README.md)

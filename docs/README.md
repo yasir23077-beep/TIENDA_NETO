@@ -3,7 +3,6 @@
 ## Documentos disponibles
 
 - [Guía de Docker](DOCKER.md): configuración, inicio y administración local de los contenedores.
-- [Docker e inventario](DOCUMENTACION_DOCKER_E_INVENTARIO.md): arquitectura, datos y comportamiento del inventario.
 - [Avances para la presentación](AVANCES_PROYECTO_PRESENTACION.md): resumen, archivos principales y guion sugerido para diapositivas.
 
 ## Pendiente para la entrega escolar
