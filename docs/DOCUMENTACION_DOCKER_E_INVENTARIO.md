@@ -1,4 +1,4 @@
-﻿# Docker e inventario en Tienda Neto
+# Docker e inventario en Tienda Neto
 
 ## Guía técnica para presentación
 
@@ -96,9 +96,9 @@ El proxy hace que interfaz y API se usen bajo el mismo origen `localhost:5174`. 
 
 Define qué no se envía al contexto durante `docker build`: `.git`, dependencias `node_modules`, resultados previos `dist` y `target`, cachés, registros, respaldos de trabajo y `.env`. Así las imágenes se construyen con el código fuente necesario, no arrastran artefactos del equipo y no reciben por accidente el archivo de secretos.
 
-### `docker.env.example` y `.env`
+### `.env.example` y `.env`
 
-`docker.env.example` es una plantilla versionable con nombres de variables y valores de ejemplo para desarrollo. Se copia a `.env` en la raíz; Docker Compose carga automáticamente ese archivo para sustituir las expresiones `${VARIABLE}` del YAML.
+`.env.example` es una plantilla versionable con nombres de variables y valores de ejemplo para desarrollo. Se copia a `.env` en la raíz; Docker Compose carga automáticamente ese archivo para sustituir las expresiones `${VARIABLE}` del YAML.
 
 La plantilla incluye:
 
@@ -129,7 +129,7 @@ La base dentro de Docker es independiente de la base local de XAMPP. Montar `mar
 
 ## 4. Cómo arrancar, revisar y detenerlo
 
-Abre CMD o PowerShell en la raíz `TIENDA_NETO_SISTEMA`. Si usas CMD, el comando de copia equivalente es `copy docker.env.example .env`; en PowerShell es `Copy-Item .\docker.env.example .\.env`. Edita `.env` con valores locales propios antes de compartir el proyecto.
+Abre CMD o PowerShell en la raíz `TIENDA_NETO_SISTEMA`. Si usas CMD, el comando de copia equivalente es `copy .env.example .env`; en PowerShell es `Copy-Item .\.env.example .\.env`. Edita `.env` con valores locales propios antes de compartir el proyecto.
 
 ```powershell
 # Construye frontend/backend si hace falta y deja los servicios en segundo plano

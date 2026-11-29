@@ -1,42 +1,91 @@
 # Sistema de ventas NETO
 
-Proyecto académico de punto de venta con frontend React + Vite y backend Spring Boot + MySQL.
+Proyecto escolar de punto de venta para registrar ventas, administrar productos y sucursales y consultar existencias por tienda.
 
-## Estado de acceso
+> **Antes de entregar:** completa los datos institucionales que aparecen como `[Por completar]`. No incluyas contraseñas, tokens ni datos personales que no te pidan.
 
-- Repositorio: código fuente y documentación.
-- Aplicación desplegada: pendiente. GitHub almacena el código, pero no ejecuta por sí mismo Spring Boot ni MySQL.
-- URL pública del frontend: agregar después del despliegue.
-- URL pública del backend: agregar después del despliegue.
+## Datos institucionales
 
-Las rutas de API de abajo se combinan con la URL base del backend. En desarrollo local, la API escucha en `http://localhost:8080`; Vite sirve el frontend en `http://localhost:5173` y reenvía `/api` al backend.
+| Dato | Información |
+|---|---|
+| Universidad | Universidad del Istmo |
+| Campus | [Por completar] |
+| Carrera | [Por completar] |
+| Materia | [Por completar] |
+| Profesor(a) | [Por completar] |
+| Semestre y grupo | [Por completar] |
+| Integrantes | [Por completar según las indicaciones del curso] |
+| Proyecto | Sistema de ventas NETO |
+| Repositorio | https://github.com/yasir23077-beep/TIENDA_NETO |
+| Versión | En desarrollo; entrega y fecha por definir |
+
+## Descripción
+
+Aplicación web para apoyar la operación de una tienda: registrar ventas por sucursal, seleccionar efectivo o tarjeta como forma de pago, consultar el historial y controlar inventario. Incluye catálogo de productos y sucursales, administración de usuarios y bitácora de auditoría. La opción de tarjeta registra el método indicado, pero no procesa pagos bancarios.
+
+## Objetivos
+
+### Objetivo general
+
+Desarrollar un sistema web que centralice el registro de ventas y el control básico de inventario de varias sucursales.
+
+### Objetivos específicos
+
+- Registrar ventas de uno o varios productos y asociarlas con una sucursal.
+- Guardar y consultar la forma de pago seleccionada.
+- Administrar productos, precios y sucursales con permisos por perfil.
+- Registrar entradas y salidas de inventario y mostrar las existencias por sucursal.
+- Consultar ventas, exportar información y conservar acciones relevantes en una bitácora.
 
 ## Tecnologías
 
-- Java 25, Spring Boot, Spring Security, Spring Data JPA y Bean Validation.
-- React, Vite y Bootstrap.
-- MySQL.
+- **Backend:** Java 25, Spring Boot 4.1.1, Spring Security, Spring Data JPA, Bean Validation y Maven.
+- **Frontend:** React 19.3.1, Vite 8.3.4 (versión fijada en el lockfile) y Bootstrap 5.3.8.
+- **Base de datos:** MariaDB 11.4 en Docker Compose; el backend usa el controlador JDBC compatible.
+- **Contenedores:** Docker Compose, Nginx y Node.js 22 para construir el frontend.
 
-## Ejecutar localmente en Windows
+## Requisitos previos
 
-1. Inicia MySQL y crea/usa la base `tienda_neto`.
-2. En PowerShell, configura las credenciales de la base de datos y, si necesitas crear cuentas demo nuevas, claves de demostración propias. No uses ni publiques contraseñas reales:
+La forma recomendada de iniciar el proyecto es con Docker Desktop y Docker Compose. Para trabajar sin contenedores se requiere Java 25, Maven (o el wrapper incluido), Node.js/npm y una instancia compatible de MySQL o MariaDB.
 
-   ```powershell
-   $env:DB_URL = 'jdbc:mysql://localhost:3306/tienda_neto?createDatabaseIfNotExist=true'
-   $env:DB_USERNAME = 'root'
-   $env:DB_PASSWORD = ''
-   $env:FRONTEND_ORIGIN = 'http://localhost:5173'
-   $env:NETO_DEMO_USERS_ENABLED = 'true'
-   $env:NETO_CAJERO_PASSWORD = Read-Host 'Clave demo para cajero'
-   $env:NETO_LIDER_PASSWORD = Read-Host 'Clave demo para lider'
-   $env:NETO_ENCARGADO_PASSWORD = Read-Host 'Clave demo para encargado'
-   .\mvnw.cmd spring-boot:run
-   ```
+## Instalación y ejecución con Docker
 
-   Las cuentas demo se crean solo si sus nombres de usuario todavía no existen. Las variables de entorno son la configuración efectiva; `.env.example` es solo una plantilla y Spring Boot no la carga automáticamente.
+Desde la raíz del repositorio, copia la plantilla y cambia sus valores antes de arrancar:
 
-3. En otra terminal, inicia el frontend:
+```powershell
+Copy-Item .\.env.example .\.env
+```
+
+Edita `.env` y sustituye cada valor `replace-with-...` por claves locales propias. No compartas ese archivo. Después ejecuta:
+
+```powershell
+docker compose up --build -d
+docker compose ps
+```
+
+Abre el frontend en <http://localhost:5174>. La API se publica en el puerto 8081 y MariaDB en el 3307 por defecto. Los puertos se pueden cambiar desde `.env`.
+
+Para ver los registros:
+
+```powershell
+docker compose logs -f backend
+docker compose logs -f frontend
+```
+
+Para detener los contenedores sin borrar los datos de la base:
+
+```powershell
+docker compose down
+```
+
+El volumen de MariaDB es persistente. `docker compose down -v` borra ese volumen y sus datos; úsalo solo si deseas reiniciar la base local.
+
+## Ejecución local sin Docker
+
+1. Inicia MySQL/MariaDB y crea o usa `tienda_neto`.
+2. Define `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `FRONTEND_ORIGIN` y, si usarás cuentas demo, las variables `NETO_*_PASSWORD`. No escribas claves reales en el historial del shell.
+3. En `servicioo`, inicia Spring Boot con `./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`).
+4. En otra terminal ejecuta:
 
    ```powershell
    cd fronted
@@ -44,38 +93,49 @@ Las rutas de API de abajo se combinan con la URL base del backend. En desarrollo
    npm run dev -- --port 5173 --strictPort
    ```
 
-4. Abre `http://localhost:5173`.
+5. Abre <http://localhost:5173>.
 
-## Endpoints REST
+Las cuentas de demostración se crean únicamente si sus nombres de usuario aún no existen en la base. Cambiar las variables de entorno no cambia automáticamente contraseñas guardadas anteriormente.
 
-La API requiere sesión salvo las rutas de autenticación indicadas. El inicio de sesión y las operaciones que modifican datos usan protección CSRF. Los roles se verifican en el backend.
+## Perfiles y confirmaciones
 
-| Método | Ruta | Acceso / resultado |
-|---|---|---|
-| GET | `/api/auth/csrf` | Público; entrega el token CSRF. |
-| POST | `/api/auth/login` | Inicia sesión con JSON. |
-| GET | `/api/auth/me` | Usuario autenticado; consulta la sesión actual. |
-| POST | `/api/auth/logout` | Usuario autenticado; cierra sesión. |
-| GET | `/api/productos` | Lista de productos activos; HTTP 200. |
-| GET | `/api/productos/{id}` | Producto por ID; HTTP 200 o 404. |
-| POST | `/api/productos` | Líder/encargado; recibe JSON, valida y responde 201 con `Location` o 400 con errores. |
-| PUT | `/api/productos/{id}` | Líder/encargado; actualiza un producto. |
-| GET | `/api/sucursales` | Consulta sucursales. |
-| POST | `/api/sucursales` | Líder/encargado; registra una sucursal. |
-| GET | `/api/ventas` | Consulta historial de ventas. |
-| GET | `/api/ventas/{id}` | Consulta una venta. |
-| POST | `/api/ventas` | Registra una venta. |
-| POST | `/api/ventas/lote` | Registra varias líneas de una venta. |
-| POST | `/api/ventas/{id}/devoluciones` | Líder/encargado; devuelve una cantidad parcial o completa, requiere motivo y reintegra inventario. |
-| POST | `/api/ventas/{id}/cancelacion` | Líder/encargado; cancela todo el ticket del folio, requiere motivo y conserva el historial. |
-| PUT | `/api/ventas/{id}` | Líder/encargado; actualiza una venta. |
-| DELETE | `/api/ventas/{id}` | Compatibilidad; registra una cancelación lógica y conserva la venta. |
-| GET | `/api/inventario?sucursalId={id}` | Consulta existencias de productos en una sucursal; los productos sin movimientos inician en cero. |
-| POST | `/api/inventario/movimientos` | Líder/encargado; registra entradas o salidas de existencias y motivo opcional. |
-| GET, POST | `/api/usuarios` | Solo encargado; consulta y crea usuarios. |
-| PUT | `/api/usuarios/{id}` | Solo encargado; actualiza usuarios. |
-| GET | `/api/auditoria` | Solo encargado; consulta la bitácora. |
+El sistema maneja los perfiles cajero, líder y encargado. Las acciones de administración dependen del perfil y se validan en el backend. La confirmación de huella es una simulación visual seguida de validación de contraseña; no utiliza un lector biométrico real.
 
-El inventario se controla por sucursal. Registra una entrada para cargar el stock inicial de cada producto y tienda. Las ventas descuentan existencias automáticamente; el sistema rechaza ventas que exceden el stock disponible.
+## Estructura del repositorio
 
-Para el profesor, cuando se despliegue la aplicación, agrega aquí la URL del frontend y la base pública de la API. No publiques contraseñas, tokens, archivos de base de datos ni archivos `.env` en el repositorio.
+```text
+TIENDA_NETO_SISTEMA/
+├── .env.example                 # Plantilla de configuración de Docker
+├── README.md                    # Guía principal
+├── compose.yaml                 # Servicios de base de datos, backend y frontend
+├── fronted/                     # Aplicación React/Vite
+│   └── src/                     # Componentes, servicios, modelos y estilos
+├── servicioo/                   # API Java/Spring Boot
+│   └── src/
+│       ├── main/                # Código y recursos del backend
+│       └── test/                # Prueba de contexto de Spring
+├── tests/                       # Índice y casos de prueba documentados
+├── data/database/               # Notas sobre datos y persistencia
+├── assets/capturas/             # Capturas para documentación y exposición
+└── docs/                        # Guías, avances y manuales
+```
+
+El código fuente permanece en las rutas convencionales de cada módulo (`fronted/src` y `servicioo/src`) para que npm, Vite, Maven y Spring Boot funcionen sin cambios de configuración.
+
+## Documentación, pruebas y evidencias
+
+- [Índice de documentos](docs/README.md)
+- [Guía de Docker](docs/DOCKER.md)
+- [Documentación de Docker e inventario](docs/DOCUMENTACION_DOCKER_E_INVENTARIO.md)
+- [Avances para la presentación](docs/AVANCES_PROYECTO_PRESENTACION.md)
+- [Casos de prueba y ubicación de pruebas](tests/README.md)
+- [Datos y base de datos](data/database/README.md)
+- [Capturas](assets/capturas/README.md)
+
+## Pruebas
+
+La prueba automatizada existente está en `servicioo/src/test/java/com/tiendasneto/ventas/PruebasAplicacionVentasNetoTests.java`. Los casos propuestos y su estado se documentan en `tests/README.md`. No se deben reportar resultados de prueba hasta ejecutarlos en el entorno correspondiente.
+
+## Versión y licencia
+
+Proyecto académico en desarrollo. Completa la fecha y el identificador de entrega cuando el profesor defina el parcial o entrega final. No se agregó una licencia porque debe elegirla el titular del proyecto y el curso.

@@ -9,7 +9,7 @@
 ## Mapa de archivos
 
 - `compose.yaml`: declara los servicios, variables, puertos, red, orden de inicio y volumen de MariaDB.
-- `docker.env.example`: plantilla comentada de variables. Sus claves son ejemplos para desarrollo y deben reemplazarse por claves locales propias.
+- `.env.example`: plantilla comentada de variables. Sus claves son ejemplos para desarrollo y deben reemplazarse por claves locales propias.
 - `.env`: copia local de la plantilla con valores efectivos. No se debe subir al repositorio.
 - `.dockerignore`: excluye dependencias, artefactos, logs, repositorios Git y `.env` al construir imagenes.
 - `servicioo/Dockerfile`: empaqueta Spring Boot en un JAR y crea una imagen Java de ejecucion.
@@ -23,13 +23,13 @@ Desde la raiz `TIENDA_NETO_SISTEMA`, crea el archivo local de variables de entor
 En PowerShell:
 
 ```powershell
-Copy-Item .\docker.env.example .\.env
+Copy-Item .\.env.example .\.env
 ```
 
 En CMD:
 
 ```bat
-copy docker.env.example .env
+copy .env.example .env
 ```
 
 Edita `.env` si necesitas cambiar claves o puertos. Compose sustituye las variables `${...}` de `compose.yaml` con estos valores. El archivo `.env` debe permanecer local y esta excluido del contexto Docker por `.dockerignore`.
@@ -93,6 +93,6 @@ El contenedor MariaDB usa una base nueva y separada de la instancia local de XAM
 
 ## Cuidado con datos y claves
 
-La plantilla `docker.env.example` contiene valores de ejemplo y no es un gestor de secretos. Cambia las claves antes de compartir o desplegar el entorno. No compartas `.env` ni lo agregues al control de versiones. La omision de `.env` del contexto Docker evita copiarlo a las imagenes, y la exclusion de Git debe comprobarse aparte en `.gitignore`.
+La plantilla `.env.example` contiene valores de ejemplo y no es un gestor de secretos. Cambia las claves antes de compartir o desplegar el entorno. No compartas `.env` ni lo agregues al control de versiones. La omision de `.env` del contexto Docker evita copiarlo a las imagenes, y la exclusion de Git debe comprobarse aparte en `.gitignore`.
 
 La configuracion actual es para desarrollo local. Para produccion deben revisarse gestion de secretos, TLS, respaldos, cuentas demo, puertos expuestos y estrategia de migraciones de esquema.
