@@ -2,22 +2,20 @@
 
 Proyecto escolar de punto de venta para registrar ventas, administrar productos y sucursales y consultar existencias por tienda.
 
-> **Antes de entregar:** completa los datos institucionales que aparecen como `[Por completar]`. No incluyas contraseñas, tokens ni datos personales que no te pidan.
 
 ## Datos institucionales
 
 | Dato | Información |
 |---|---|
 | Universidad | Universidad del Istmo |
-| Campus | [Por completar] |
-| Carrera | [Por completar] |
-| Materia | [Por completar] |
-| Profesor(a) | [Por completar] |
-| Semestre y grupo | [Por completar] |
-| Integrantes | [Por completar según las indicaciones del curso] |
+| Campus | Ixtepec |
+| Carrera | Licenciatura en Informatica |
+| Materia | Tecnologias Web 2 |
+| Profesor(a) | Florentino Ruiz |
+| Semestre y grupo | Septimo 708|
 | Proyecto | Sistema de ventas NETO |
 | Repositorio | https://github.com/yasir23077-beep/TIENDA_NETO |
-| Versión | En desarrollo; entrega y fecha por definir |
+| Versión | En desarrollo |
 
 ## Descripción
 
@@ -50,7 +48,6 @@ La forma recomendada de iniciar el proyecto es con Docker Desktop y Docker Compo
 
 ## Instalación y ejecución con Docker
 
-Desde la raíz del repositorio, copia la plantilla y cambia sus valores antes de arrancar:
 
 ```powershell
 Copy-Item .\.env.example .\.env
@@ -133,8 +130,8 @@ El código fuente permanece en las rutas convencionales de cada módulo (`fronte
 
 ## Pruebas
 
-La prueba automatizada existente está en `servicioo/src/test/java/com/tiendasneto/ventas/PruebasAplicacionVentasNetoTests.java`. Los casos propuestos y su estado se documentan en `tests/README.md`. No se deben reportar resultados de prueba hasta ejecutarlos en el entorno correspondiente.
+La prueba automatizada existente está en `servicioo/src/test/java/com/tiendasneto/ventas/PruebasAplicacionVentasNetoTests.java`. Los casos propuestos y su estado se documentan en `tests/README.md`. 
 
 ## Versión y licencia
 
-Proyecto académico en desarrollo. Completa la fecha y el identificador de entrega cuando el profesor defina el parcial o entrega final. No se agregó una licencia porque debe elegirla el titular del proyecto y el curso.
+Proyecto académico en desarrollo. 
