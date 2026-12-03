@@ -68,11 +68,10 @@ function Aplicacion() {
   const [errorUsuarios, setErrorUsuarios] = useState('')
   const puedeGestionarUsuarios = ['cajero', 'encargado'].includes(usuarioActual?.role)
 
-  // Las acciones delicadas muestran primero una simulacion de huella y luego piden la contrasena real.
-  // La simulacion solo es demostrativa; la autorizacion efectiva sigue validandose en el backend.
+  // Las acciones sensibles verifican la huella local y despues conservan la validacion de contrasena del servidor.
   const pedirConfirmacion = (solicitud) => new Promise((resolve) => {
     resolverConfirmacionRef.current = resolve
-    setSolicitudConfirmacion({ ...solicitud, requiereHuellaSimulada: Boolean(solicitud.requiereContrasena) })
+    setSolicitudConfirmacion({ ...solicitud, requiereHuella: Boolean(solicitud.requiereContrasena) })
   })
 
   const resolverConfirmacion = (resultado) => {

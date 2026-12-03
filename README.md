@@ -94,9 +94,11 @@ El volumen de MariaDB es persistente. `docker compose down -v` borra ese volumen
 
 Las cuentas de demostración se crean únicamente si sus nombres de usuario aún no existen en la base. Cambiar las variables de entorno no cambia automáticamente contraseñas guardadas anteriormente.
 
+En una base nueva también se cargan productos, sucursales, existencias y tres tickets ficticios para mostrar el historial. Estos tickets solo se crean cuando todavía no hay ventas registradas. Define las contraseñas locales de las cuentas `cajero`, `lider` y `encargado` en `.env`; comparte únicamente `.env.example` con valores de ejemplo.
+
 ## Perfiles y confirmaciones
 
-El sistema maneja los perfiles cajero, líder y encargado. Las acciones de administración dependen del perfil y se validan en el backend. La confirmación de huella es una simulación visual seguida de validación de contraseña; no utiliza un lector biométrico real.
+El sistema maneja los perfiles cajero, líder y encargado. Las acciones de administración dependen del perfil y se validan en el backend. Para las acciones que piden contraseña, el lector ZK puede verificar una huella local antes de pedirla; requiere iniciar el conector de Windows descrito en [fingerprint-bridge/LEEME.md](fingerprint-bridge/LEEME.md). La contraseña sigue validándose en el backend.
 
 ## Estructura del repositorio
 
@@ -123,6 +125,7 @@ El código fuente permanece en las rutas convencionales de cada módulo (`fronte
 
 - [Índice de documentos](docs/README.md)
 - [Guía de Docker](docs/DOCKER.md)
+- [Guía de entrega para el profesor con Docker](docs/ENTREGA_DOCKER.md)
 - [Avances para la presentación](docs/AVANCES_PROYECTO_PRESENTACION.md)
 - [Casos de prueba y ubicación de pruebas](tests/README.md)
 - [Datos y base de datos](data/database/README.md)

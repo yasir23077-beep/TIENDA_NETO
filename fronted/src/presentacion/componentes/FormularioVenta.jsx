@@ -1,5 +1,6 @@
 // Formulario para preparar un carrito y registrar varios productos en un mismo cobro.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+// Reutiliza conversiones y cálculos definidos en el modelo de ventas.
 import { calcularTotalVenta, normalizarVenta } from '../../modelos/venta'
 
 const moneda = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' })
@@ -10,11 +11,14 @@ function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursal
   const [busquedaProducto, setBusquedaProducto] = useState('')
   const [cantidad, setCantidad] = useState(1)
   const [sucursal, setSucursal] = useState(ventaEnEdicion?.sucursal ?? sucursalActual ?? '')
+  // Método inicial de cobro; el selector permite cambiarlo a tarjeta bancaria.
   const [formaPago, setFormaPago] = useState('EFECTIVO')
   const [carrito, setCarrito] = useState([])
   const [guardando, setGuardando] = useState(false)
   const [errorProducto, setErrorProducto] = useState('')
   const [codigoBarras, setCodigoBarras] = useState('')
+  const [ticketImpresion, setTicketImpresion] = useState(null)
+  const lectorCodigoRef = useRef(null)
 
   // Recupera el producto completo para mostrar su precio y enviar su identificador.
   const productoSeleccionado = productos.find((item) => String(item.id) === String(productoId))
@@ -45,7 +49,8 @@ function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursal
 
   // Función: Busca un producto por el código escrito o escaneado.
   const seleccionarProductoPorCodigo = (codigo) => {
-    const producto = productos.find((item) => item.codigo.trim().toLocaleLowerCase() === codigo.trim().toLocaleLowerCase())
+    const normalizarCodigo = (valor) => String(valor ?? '').replace(/\s/g, '').toLocaleLowerCase()
+    const producto = productos.find((item) => normalizarCodigo(item.codigo) === normalizarCodigo(codigo))
     if (!producto) {
       setErrorProducto('No encontramos ese codigo en el catalogo.')
       return
@@ -53,6 +58,22 @@ function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursal
     setProductoId(String(producto.id))
     setCodigoBarras('')
     setErrorProducto('')
+    // Los lectores USB suelen comportarse como teclado y enviar Enter al final.
+    // Agrega directamente el artículo para que cada escaneo actualice el carrito.
+    const disponible = existencias.find((item) => String(item.productoId) === String(producto.id))?.existencias
+    const enCarrito = carrito.find((item) => item.productoId === producto.id)?.cantidad ?? 0
+    if (disponible !== undefined && enCarrito + 1 > disponible) {
+      setErrorProducto(`No hay más existencias de ${producto.nombre} en esta sucursal.`)
+      lectorCodigoRef.current?.focus()
+      return
+    }
+    setCarrito((actual) => {
+      const existente = actual.find((item) => item.productoId === producto.id)
+      if (existente) return actual.map((item) => item.productoId === producto.id ? { ...item, cantidad: item.cantidad + 1 } : item)
+      return [...actual, { productoId: producto.id, codigo: producto.codigo, nombre: producto.nombre, precio: Number(producto.precio), cantidad: 1 }]
+    })
+    setProductoId('')
+    lectorCodigoRef.current?.focus()
   }
 
   // Agrega el articulo al carrito y suma la cantidad si ya estaba en el.
@@ -131,9 +152,11 @@ function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursal
         productos: carrito.map((item) => ({ productoId: item.productoId, cantidad: item.cantidad })),
       })
       if (exito) {
+        setTicketImpresion({ sucursal, formaPago, productos: carrito, total: totalCarrito, fecha: new Date(), folio: typeof exito === 'object' ? exito.folio : '' })
         setCarrito([])
         setProductoId('')
         setCantidad(1)
+        lectorCodigoRef.current?.focus()
       }
     } finally {
       setGuardando(false)
@@ -173,9 +196,10 @@ function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursal
         </div>
         <div className="col-md-4">
           <label htmlFor="codigo-barras" className="form-label">Codigo de barras (opcional)</label>
-          <input id="codigo-barras" className="form-control" value={codigoBarras} placeholder="Escanea o escribe el codigo" disabled={guardando || !productos.length}
+          <input ref={lectorCodigoRef} id="codigo-barras" className="form-control" value={codigoBarras} placeholder="Escanea o escribe el codigo" disabled={guardando || !productos.length}
             onChange={(e) => { setCodigoBarras(e.target.value); setErrorProducto('') }}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); seleccionarProductoPorCodigo(codigoBarras) } }} />
+          <small className="catalog-hint">Escanea aquí; el lector agrega una pieza por lectura. Conecta el lector USB como teclado.</small>
         </div>
         <div className="col-sm-4 col-md-2">
           <label htmlFor="cantidad" className="form-label">Cantidad</label>
@@ -184,6 +208,7 @@ function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursal
         </div>
         <div className="col-md-4">
           <span className="form-label d-block">Forma de pago</span>
+          {/* Radios controlados: actualizan formaPago y envían EFECTIVO o TARJETA. */}
           <div className="payment-method-picker" role="group" aria-label="Selecciona la forma de pago">
             <label className={`payment-method-option ${formaPago === 'EFECTIVO' ? 'selected' : ''}`}>
               <input type="radio" name="forma-pago" value="EFECTIVO" checked={formaPago === 'EFECTIVO'} onChange={() => setFormaPago('EFECTIVO')} disabled={guardando} />
@@ -225,6 +250,16 @@ function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursal
         <div className="cart-total"><span>Total a cobrar</span><strong>{moneda.format(totalCarrito)}</strong></div>
       </section>}
 
+      {ticketImpresion && <div className="ticket-impresion">
+        <h1>Sistema de ventas NETO</h1>
+        <p>{ticketImpresion.folio ? `Folio: ${ticketImpresion.folio}` : 'Ticket de venta'}<br />{ticketImpresion.fecha.toLocaleString('es-MX')}<br />Sucursal: {ticketImpresion.sucursal}</p>
+        <hr />
+        {ticketImpresion.productos.map((item) => <div key={item.productoId} className="ticket-linea"><span>{item.nombre} × {item.cantidad}</span><span>{moneda.format(item.precio * item.cantidad)}</span></div>)}
+        <hr />
+        <div className="ticket-linea"><strong>Total</strong><strong>{moneda.format(ticketImpresion.total)}</strong></div>
+        <p>Pago: {ticketImpresion.formaPago === 'EFECTIVO' ? 'Efectivo' : 'Tarjeta bancaria'}<br />Gracias por su compra</p>
+      </div>}
+
       <div className="d-flex flex-wrap gap-2 mt-3">
         <button type="submit" className="btn btn-neto" disabled={guardando || !sucursales.length || !productos.length || (!ventaEnEdicion && !carrito.length)}>
           {guardando && <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />}
@@ -232,6 +267,7 @@ function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursal
         </button>
         {ventaEnEdicion && <button type="button" className="btn btn-outline-secondary" onClick={onCancelar} disabled={guardando}>Cancelar edicion</button>}
         {!ventaEnEdicion && carrito.length > 0 && <button type="button" className="btn btn-outline-secondary" onClick={() => setCarrito([])} disabled={guardando}>Vaciar carrito</button>}
+        {!ventaEnEdicion && <button type="button" className="btn btn-outline-dark" onClick={() => window.print()} disabled={!ticketImpresion} title={ticketImpresion ? 'Abre el diálogo de impresión del navegador' : 'Registra una venta para habilitar la impresión'}>Imprimir último ticket</button>}
       </div>
     </form>
   )

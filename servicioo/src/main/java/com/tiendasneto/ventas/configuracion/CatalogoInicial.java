@@ -2,15 +2,19 @@ package com.tiendasneto.ventas.configuracion;
 
 import com.tiendasneto.ventas.modelo.Producto;
 import com.tiendasneto.ventas.modelo.Sucursal;
+import com.tiendasneto.ventas.modelo.Venta;
 import com.tiendasneto.ventas.repositorio.RepositorioProducto;
 import com.tiendasneto.ventas.repositorio.RepositorioSucursal;
 import com.tiendasneto.ventas.repositorio.RepositorioExistencia;
+import com.tiendasneto.ventas.repositorio.RepositorioVenta;
 import com.tiendasneto.ventas.servicio.ServicioInventario;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 /** Carga datos demostrativos faltantes sin modificar los registros existentes. */
 @Component
@@ -18,13 +22,15 @@ public class CatalogoInicial implements CommandLineRunner {
     private final RepositorioProducto productos;
     private final RepositorioSucursal sucursales;
     private final RepositorioExistencia existencias;
+    private final RepositorioVenta ventas;
     private final ServicioInventario inventario;
 
     public CatalogoInicial(RepositorioProducto productos, RepositorioSucursal sucursales,
-            RepositorioExistencia existencias, ServicioInventario inventario) {
+            RepositorioExistencia existencias, RepositorioVenta ventas, ServicioInventario inventario) {
         this.productos = productos;
         this.sucursales = sucursales;
         this.existencias = existencias;
+        this.ventas = ventas;
         this.inventario = inventario;
     }
 
@@ -80,7 +86,44 @@ public class CatalogoInicial implements CommandLineRunner {
                 }
             }
         }
+
+        // Ventas completamente ficticias para que una instalación nueva muestre el historial.
+        // No se repiten al reiniciar y descuentan el stock mediante el servicio normal.
+        if (ventas.count() == 0) {
+            LocalDateTime ahora = LocalDateTime.now();
+            crearTicketDemo("Sucursal Centro", "EFECTIVO", ahora.minusDays(2),
+                    new LineaDemo("Arroz 1 kg", 2), new LineaDemo("Leche 1 L", 1));
+            crearTicketDemo("Sucursal Norte", "TARJETA", ahora.minusDays(1),
+                    new LineaDemo("Aceite 1 L", 1), new LineaDemo("Agua 1.5 L", 2));
+            crearTicketDemo("Sucursal Sur", "EFECTIVO", ahora.minusHours(3),
+                    new LineaDemo("Frijol 1 kg", 1), new LineaDemo("Papas fritas 150 g", 2));
+        }
     }
+
+    private void crearTicketDemo(String nombreSucursal, String formaPago, LocalDateTime fecha, LineaDemo... lineas) {
+        Sucursal sucursal = sucursales.findFirstByNombreIgnoreCaseAndActivaTrue(nombreSucursal).orElse(null);
+        if (sucursal == null) return;
+        String folio = "DEMO-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        for (LineaDemo linea : lineas) {
+            Producto producto = productos.findFirstByNombreIgnoreCaseAndActivoTrue(linea.producto()).orElse(null);
+            if (producto == null) continue;
+            inventario.descontarVenta(producto.getId(), sucursal.getId(), linea.cantidad(), "sistema-demo", folio);
+            Venta venta = new Venta();
+            venta.setFolio(folio);
+            venta.setProducto(producto.getNombre());
+            venta.setProductoId(producto.getId());
+            venta.setCantidad(linea.cantidad());
+            venta.setSucursal(sucursal.getNombre());
+            venta.setFormaPago(formaPago);
+            venta.setPrecioUnitario(producto.getPrecio());
+            venta.setTotal(producto.getPrecio().multiply(BigDecimal.valueOf(linea.cantidad())));
+            venta.setFecha(fecha);
+            venta.setInventarioAplicado(true);
+            ventas.save(venta);
+        }
+    }
+
+    private record LineaDemo(String producto, int cantidad) {}
 
     private Producto producto(String codigo, String nombre, String categoria, String precio) {
         Producto producto = new Producto();
