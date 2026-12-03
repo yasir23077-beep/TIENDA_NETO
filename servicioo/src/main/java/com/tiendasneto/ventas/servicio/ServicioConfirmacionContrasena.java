@@ -11,6 +11,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
 @Service
 public class ServicioConfirmacionContrasena {
     private final PasswordEncoder passwordEncoder;
@@ -20,9 +23,22 @@ public class ServicioConfirmacionContrasena {
     }
 
     public void exigir(String contrasena, UserDetails actor) {
-        if (contrasena == null || actor == null || !passwordEncoder.matches(contrasena, actor.getPassword())) {
+        if (actor == null || !coincide(contrasena, actor.getPassword())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "La contraseña no es correcta. No se realizaron cambios.");
+        }
+    }
+
+    /** Compara la confirmación recibida por encabezado con un hash BCrypt. */
+    public boolean coincide(String valorRecibido, String hashContrasena) {
+        if (valorRecibido == null || hashContrasena == null) return false;
+        try {
+            String contrasena = valorRecibido.startsWith("v1.")
+                    ? new String(Base64.getUrlDecoder().decode(valorRecibido.substring(3)), StandardCharsets.UTF_8)
+                    : valorRecibido;
+            return passwordEncoder.matches(contrasena, hashContrasena);
+        } catch (IllegalArgumentException excepcion) {
+            return false;
         }
     }
 }

@@ -14,6 +14,7 @@ import com.tiendasneto.ventas.modelo.UsuarioSistema;
 import com.tiendasneto.ventas.repositorio.RepositorioUsuarioSistema;
 // Importa com.tiendasneto.ventas.servicio.ServicioAuditoria para poder usar ese tipo o paquete en este archivo.
 import com.tiendasneto.ventas.servicio.ServicioAuditoria;
+import com.tiendasneto.ventas.servicio.ServicioConfirmacionContrasena;
 // Importa jakarta.validation.Valid para poder usar ese tipo o paquete en este archivo.
 import jakarta.validation.Valid;
 // Importa org.springframework.http.HttpStatus para poder usar ese tipo o paquete en este archivo.
@@ -66,19 +67,22 @@ public class ControladorAdministracionUsuarios {
     private final PasswordEncoder passwordEncoder;
     // Declara un atributo o constante disponible en el ámbito indicado.
     private final ServicioAuditoria auditoria;
+    private final ServicioConfirmacionContrasena confirmacionContrasena;
 
     // Función: Constructor: crea un objeto ControladorAdministracionUsuarios con las dependencias que necesita.
     public ControladorAdministracionUsuarios(RepositorioUsuarioSistema usuarios,
             // Continúa la expresión o declaración iniciada en las líneas cercanas.
             PasswordEncoder passwordEncoder,
             // Continúa la expresión o declaración iniciada en las líneas cercanas.
-            ServicioAuditoria auditoria) {
+            ServicioAuditoria auditoria,
+            ServicioConfirmacionContrasena confirmacionContrasena) {
         // Asigna o consulta el atributo de esta instancia.
         this.usuarios = usuarios;
         // Asigna o consulta el atributo de esta instancia.
         this.passwordEncoder = passwordEncoder;
         // Asigna o consulta el atributo de esta instancia.
         this.auditoria = auditoria;
+        this.confirmacionContrasena = confirmacionContrasena;
     // Cierra el bloque o la expresión que se definió anteriormente.
     }
 
@@ -165,11 +169,11 @@ public class ControladorAdministracionUsuarios {
                 .anyMatch(authority -> "ROLE_CAJERO".equals(authority.getAuthority()));
         boolean autorizacionValida = esCajero
                 ? contrasena != null && usuarios.findByActivoTrueAndRolIgnoreCase("ENCARGADO").stream()
-                        .anyMatch(encargado -> passwordEncoder.matches(contrasena, encargado.getPasswordHash()))
+                        .anyMatch(encargado -> confirmacionContrasena.coincide(contrasena, encargado.getPasswordHash()))
                 : contrasena != null && usuarios.findByUsernameIgnoreCase(actor.getUsername())
                         .filter(UsuarioSistema::isActivo)
                         .filter(encargado -> "ENCARGADO".equalsIgnoreCase(encargado.getRol()))
-                        .map(encargado -> passwordEncoder.matches(contrasena, encargado.getPasswordHash()))
+                        .map(encargado -> confirmacionContrasena.coincide(contrasena, encargado.getPasswordHash()))
                         .orElse(false);
         if (!autorizacionValida) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("mensaje", esCajero

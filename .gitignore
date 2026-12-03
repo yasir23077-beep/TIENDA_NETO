@@ -20,3 +20,4 @@ bin/
 obj/
 fingerprint-bridge/*.dll
 fingerprint-bridge/*.exe
+build-pptx-libs/

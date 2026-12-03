@@ -124,8 +124,14 @@ El código fuente permanece en las rutas convencionales de cada módulo (`fronte
 ## Documentación, pruebas y evidencias
 
 - [Índice de documentos](docs/README.md)
+- [Manual de usuario](docs/MANUAL_USUARIO.md)
+- [Manual técnico](docs/MANUAL_TECNICO.md)
+- [Diagramas del sistema](docs/DIAGRAMAS.md)
+- [Inventario detallado de los archivos del repositorio](docs/INVENTARIO_REPOSITORIO.md)
 - [Guía de Docker](docs/DOCKER.md)
 - [Guía de entrega para el profesor con Docker](docs/ENTREGA_DOCKER.md)
+- [Presentación actualizada del sistema de ventas](docs/PRESENTACION_SISTEMA_VENTAS_NETO_ACTUALIZADA.pptx)
+- [Guía para exponer](docs/GUIA_EXPOSICION.md)
 - [Avances para la presentación](docs/AVANCES_PROYECTO_PRESENTACION.md)
 - [Casos de prueba y ubicación de pruebas](tests/README.md)
 - [Datos y base de datos](data/database/README.md)
