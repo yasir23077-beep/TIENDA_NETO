@@ -13,7 +13,7 @@ Esta guía permite clonar el repositorio y levantar el sistema en una computador
 Abre PowerShell y ejecuta:
 
 ```powershell
-git clone https://github.com/yasir23077-beep/TIENDA_NETO.git
+git clone --branch feature/diseno-sistema https://github.com/yasir23077-beep/TIENDA_NETO.git
 cd TIENDA_NETO
 ```
 
