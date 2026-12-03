@@ -68,7 +68,7 @@ function Aplicacion() {
   const [errorUsuarios, setErrorUsuarios] = useState('')
   const puedeGestionarUsuarios = ['cajero', 'encargado'].includes(usuarioActual?.role)
 
-  // Las acciones sensibles verifican la huella local y despues conservan la validacion de contrasena del servidor.
+  // Las acciones sensibles admiten huella opcional; la contrasena siempre se valida en el servidor.
   const pedirConfirmacion = (solicitud) => new Promise((resolve) => {
     resolverConfirmacionRef.current = resolve
     setSolicitudConfirmacion({ ...solicitud, requiereHuella: Boolean(solicitud.requiereContrasena) })
