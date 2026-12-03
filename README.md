@@ -114,7 +114,7 @@ TIENDA_NETO_SISTEMA/
 │       ├── main/                # Código y recursos del backend
 │       └── test/                # Prueba de contexto de Spring
 ├── tests/                       # Índice y casos de prueba documentados
-├── data/database/               # Notas sobre datos y persistencia
+├── data/database/               # Esquema SQL de referencia y notas de persistencia
 ├── assets/capturas/             # Capturas para documentación y exposición
 └── docs/                        # Guías, avances y manuales
 ```
@@ -134,12 +134,12 @@ El código fuente permanece en las rutas convencionales de cada módulo (`fronte
 - [Guía para exponer](docs/GUIA_EXPOSICION.md)
 - [Avances para la presentación](docs/AVANCES_PROYECTO_PRESENTACION.md)
 - [Casos de prueba y ubicación de pruebas](tests/README.md)
-- [Datos y base de datos](data/database/README.md)
+- [Datos y base de datos](data/database/README.md), incluido el [script SQL de creación del esquema](data/database/esquema_tienda_neto.sql)
 - [Capturas](assets/capturas/README.md)
 
 ## Pruebas
 
-La prueba automatizada existente está en `servicioo/src/test/java/com/tiendasneto/ventas/PruebasAplicacionVentasNetoTests.java`. Los casos propuestos y su estado se documentan en `tests/README.md`. 
+Las pruebas automatizadas del backend y el estado de los casos funcionales se documentan en [tests/README.md](tests/README.md).
 
 ## Versión y licencia
 

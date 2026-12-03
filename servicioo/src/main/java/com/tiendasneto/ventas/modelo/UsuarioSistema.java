@@ -43,6 +43,13 @@ public class UsuarioSistema {
     // Declara un atributo o constante disponible en el ámbito indicado.
     private boolean activo = true;
 
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "sucursal_id")
+    private Sucursal sucursal;
+
+    @Column(nullable = true)
+    private Boolean sucursalConfigurada = false;
+
     // Constructor requerido por JPA para cargar una cuenta desde la base de datos.
     // Constructor vacío que JPA necesita para reconstruir la entidad al leerla de MySQL.
     protected UsuarioSistema() {}
@@ -91,5 +98,9 @@ public class UsuarioSistema {
     public boolean isActivo() { return activo; }
     // Función: Asigna o actualiza el valor de estado activo dentro del objeto.
     public void setActivo(boolean activo) { this.activo = activo; }
+    public Sucursal getSucursal() { return sucursal; }
+    public void setSucursal(Sucursal sucursal) { this.sucursal = sucursal; }
+    public boolean isSucursalConfigurada() { return Boolean.TRUE.equals(sucursalConfigurada); }
+    public void setSucursalConfigurada(boolean sucursalConfigurada) { this.sucursalConfigurada = sucursalConfigurada; }
 // Cierra el bloque o la expresión que se definió anteriormente.
 }

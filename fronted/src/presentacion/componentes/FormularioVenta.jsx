@@ -6,11 +6,11 @@ import { calcularTotalVenta, normalizarVenta } from '../../modelos/venta'
 const moneda = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' })
 
 // Función: Administra el formulario de venta y los artículos del carrito.
-function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursales, sucursalActual, onSucursalChange, onGuardar, onCancelar }) {
+function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursales, sucursalActual, onGuardar, onCancelar }) {
   const [productoId, setProductoId] = useState('')
   const [busquedaProducto, setBusquedaProducto] = useState('')
   const [cantidad, setCantidad] = useState(1)
-  const [sucursal, setSucursal] = useState(ventaEnEdicion?.sucursal ?? sucursalActual ?? '')
+  const sucursal = sucursalActual ?? ''
   // Método inicial de cobro; el selector permite cambiarlo a tarjeta bancaria.
   const [formaPago, setFormaPago] = useState('EFECTIVO')
   const [carrito, setCarrito] = useState([])
@@ -38,14 +38,8 @@ function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursal
     const producto = productos.find((item) => item.nombre.toLocaleLowerCase() === ventaEnEdicion.producto?.toLocaleLowerCase())
     setProductoId(producto ? String(producto.id) : '')
     setCantidad(ventaEnEdicion.cantidad)
-    setSucursal(ventaEnEdicion.sucursal ?? sucursalActual ?? '')
     setFormaPago(ventaEnEdicion.formaPago ?? 'EFECTIVO')
   }, [ventaEnEdicion, productos, sucursalActual])
-
-  // Elige automaticamente la sucursal disponible al iniciar una venta nueva.
-  useEffect(() => {
-    if (!sucursal && sucursales.length) setSucursal(sucursalActual || sucursales[0].nombre)
-  }, [sucursal, sucursales, sucursalActual])
 
   // Función: Busca un producto por el código escrito o escaneado.
   const seleccionarProductoPorCodigo = (codigo) => {
@@ -175,13 +169,7 @@ function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursal
   return (
     <form onSubmit={manejarEnvio} className="sale-form">
       <div className="row g-3 align-items-end mb-3">
-        <div className="col-md-4">
-          <label htmlFor="sucursal-venta" className="form-label">Sucursal</label>
-          <select id="sucursal-venta" className="form-select" value={sucursal} onChange={(e) => { setSucursal(e.target.value); onSucursalChange(e.target.value) }} required disabled={guardando}>
-            <option value="" disabled>Selecciona una sucursal</option>
-            {sucursales.map((item) => <option key={item.id} value={item.nombre}>{item.codigo} · {item.nombre}</option>)}
-          </select>
-        </div>
+        <div className="col-md-4"><label className="form-label" htmlFor="sucursal-venta">Sucursal asignada a tu cuenta</label><div id="sucursal-venta" className="form-control-plaintext border rounded px-3 py-3" role="status">{sucursal || 'Cargando sucursal asignada…'}</div></div>
         <div className="col-md-8">
           <label htmlFor="buscar-producto" className="form-label">Buscar producto</label>
           <input id="buscar-producto" className="form-control mb-2" type="search" value={busquedaProducto} onChange={(e) => setBusquedaProducto(e.target.value)} placeholder="Nombre, codigo o categoria" disabled={guardando || !productos.length} />
@@ -189,10 +177,10 @@ function FormularioVenta({ ventaEnEdicion, productos, existencias = [], sucursal
             <option value="">{productosFiltrados.length ? 'Selecciona un producto' : 'No hay productos coincidentes'}</option>
             {productosFiltrados.map((item) => {
               const stock = existencias.find((existencia) => String(existencia.productoId) === String(item.id))?.existencias
-              return <option key={item.id} value={item.id}>{item.codigo} · {item.nombre} · {moneda.format(item.precio)}{stock === undefined ? '' : ` · ${stock} disponibles`}</option>
+              return <option key={item.id} value={item.id}>{item.codigo} · {item.nombre} · {moneda.format(item.precio)}{stock === undefined ? '' : stock === 0 ? ' · Sin existencias en esta sucursal' : ` · ${stock} disponibles aquí`}</option>
             })}
           </select>
-          <small className="catalog-hint">{productoSeleccionado ? `Precio: ${moneda.format(productoSeleccionado.precio)}${stockSeleccionado === undefined ? '' : ` · Existencias: ${stockSeleccionado}`}` : 'Al elegir un producto se muestra su precio y existencia en la sucursal.'}</small>
+          <small className="catalog-hint">{productoSeleccionado ? `Precio: ${moneda.format(productoSeleccionado.precio)}${stockSeleccionado === undefined ? '' : stockSeleccionado === 0 ? ' · No hay existencias para vender en tu sucursal.' : ` · Existencias en tu sucursal: ${stockSeleccionado}`}` : 'Busca en el catálogo; las existencias que se muestran corresponden a tu sucursal asignada.'}</small>
         </div>
         <div className="col-md-4">
           <label htmlFor="codigo-barras" className="form-label">Codigo de barras (opcional)</label>

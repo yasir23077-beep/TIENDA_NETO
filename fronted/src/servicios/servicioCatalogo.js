@@ -54,6 +54,10 @@ export async function listarSucursales() {
   return respuestaJson(await fetch('/api/sucursales'))
 }
 
+export async function listarSucursalesAdministracion() {
+  return respuestaJson(await fetch('/api/sucursales/administracion', { headers: headersSesion() }))
+}
+
 // Función: Envía por POST el código y nombre de la sucursal junto con el encabezado CSRF.
 export async function crearSucursal(datos) {
   // Registra una sucursal nueva y agrega actor para la bitácora.

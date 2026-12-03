@@ -2,10 +2,10 @@
 
 ## Prueba automatizada existente
 
-- Archivo: `../servicioo/src/test/java/com/tiendasneto/ventas/PruebasAplicacionVentasNetoTests.java`
-- Alcance: comprueba que el contexto de Spring Boot pueda cargarse.
+- Archivos: `../servicioo/src/test/java/com/tiendasneto/ventas/PruebasAplicacionVentasNetoTests.java` y `../servicioo/src/test/java/com/tiendasneto/ventas/servicio/ServicioConfirmacionContrasenaTests.java`.
+- Alcance: comprueba que el contexto de Spring Boot pueda cargarse y que la confirmación de contraseña acepte claves válidas, conserve compatibilidad y rechace claves incorrectas o datos codificados inválidos.
 - Ejecución desde `servicioo/`: `mvnw.cmd test` en Windows o `./mvnw test` en otros sistemas.
-- Resultado: pendiente de ejecución para esta organización del repositorio.
+- Resultado del 3 de diciembre de 2026: **4 pruebas aprobadas, 0 fallidas, 0 errores y 0 omitidas** con `mvn.cmd test`. El wrapper `mvnw.cmd` falló antes de iniciar Maven por un error de PowerShell (`No se puede indizar en una matriz nula`); se ejecutó Maven directo con un directorio local de dependencias dentro del workspace.
 
 ## Casos funcionales propuestos
 

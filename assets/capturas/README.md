@@ -23,6 +23,15 @@ Las copias adicionales se guardan en `publicadas/`. Antes de publicarlas se ocul
 | [Punto de venta con lector opcional](publicadas/captura-del-punto-de-venta.png) | Campos de venta, pago y código de barras. |
 | [Sesión expirada](publicadas/inicio-de-sesion-expirada.png) | Mensaje de expiración de sesión; se ocultó el campo que tenía texto enmascarado. |
 
+## Capturas recientes de la carpeta de trabajo
+
+| Captura | Qué muestra |
+|---|---|
+| [Sesión expirada, 3 de diciembre de 2026](Pruebas%20del%20sistema/Captura%20de%20pantalla%202026-12-03%20112900.png) | Interfaz de acceso con el aviso de sesión vencida. Es evidencia visual del estado de la pantalla, no de una prueba funcional automatizada. |
+| [Formulario de venta, 3 de diciembre de 2026](Pruebas%20del%20sistema/Captura%20de%20pantalla%202026-12-03%20112200.png) | Formulario de nueva venta sin productos agregados; no demuestra que una venta haya sido guardada. |
+
+Estas capturas sirven para documentar la interfaz. Para completar los casos CP-01 a CP-06, registra una ejecución real, su resultado obtenido y una captura o reporte que muestre el resultado del caso.
+
 ## Conector ZK
 
 | Captura | Descripción |

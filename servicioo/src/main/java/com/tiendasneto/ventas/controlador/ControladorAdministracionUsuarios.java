@@ -12,6 +12,9 @@ import com.tiendasneto.ventas.transferencia.respuesta.RespuestaUsuarioAdministra
 import com.tiendasneto.ventas.modelo.UsuarioSistema;
 // Importa com.tiendasneto.ventas.repositorio.RepositorioUsuarioSistema para poder usar ese tipo o paquete en este archivo.
 import com.tiendasneto.ventas.repositorio.RepositorioUsuarioSistema;
+import com.tiendasneto.ventas.repositorio.RepositorioSucursal;
+import com.tiendasneto.ventas.modelo.Sucursal;
+import com.tiendasneto.ventas.servicio.ServicioSucursalUsuario;
 // Importa com.tiendasneto.ventas.servicio.ServicioAuditoria para poder usar ese tipo o paquete en este archivo.
 import com.tiendasneto.ventas.servicio.ServicioAuditoria;
 import com.tiendasneto.ventas.servicio.ServicioConfirmacionContrasena;
@@ -68,6 +71,8 @@ public class ControladorAdministracionUsuarios {
     // Declara un atributo o constante disponible en el ámbito indicado.
     private final ServicioAuditoria auditoria;
     private final ServicioConfirmacionContrasena confirmacionContrasena;
+    private final RepositorioSucursal sucursales;
+    private final ServicioSucursalUsuario sucursalUsuario;
 
     // Función: Constructor: crea un objeto ControladorAdministracionUsuarios con las dependencias que necesita.
     public ControladorAdministracionUsuarios(RepositorioUsuarioSistema usuarios,
@@ -75,7 +80,8 @@ public class ControladorAdministracionUsuarios {
             PasswordEncoder passwordEncoder,
             // Continúa la expresión o declaración iniciada en las líneas cercanas.
             ServicioAuditoria auditoria,
-            ServicioConfirmacionContrasena confirmacionContrasena) {
+            ServicioConfirmacionContrasena confirmacionContrasena,
+            RepositorioSucursal sucursales, ServicioSucursalUsuario sucursalUsuario) {
         // Asigna o consulta el atributo de esta instancia.
         this.usuarios = usuarios;
         // Asigna o consulta el atributo de esta instancia.
@@ -83,6 +89,8 @@ public class ControladorAdministracionUsuarios {
         // Asigna o consulta el atributo de esta instancia.
         this.auditoria = auditoria;
         this.confirmacionContrasena = confirmacionContrasena;
+        this.sucursales = sucursales;
+        this.sucursalUsuario = sucursalUsuario;
     // Cierra el bloque o la expresión que se definió anteriormente.
     }
 
@@ -91,9 +99,13 @@ public class ControladorAdministracionUsuarios {
     @GetMapping
     @PreAuthorize("hasAnyRole('CAJERO', 'ENCARGADO')")
     // Función: Consulta los datos de esta sección, los convierte a respuestas y los devuelve.
-    public List<RespuestaUsuarioAdministrador> listar() {
+    public List<RespuestaUsuarioAdministrador> listar(@AuthenticationPrincipal UserDetails actor) {
+        boolean encargado = actor.getAuthorities().stream().anyMatch(a -> "ROLE_ENCARGADO".equals(a.getAuthority()));
+        Sucursal asignada = encargado ? null : sucursalUsuario.exigirAsignada(actor);
         // Devuelve el resultado calculado por este método o bloque.
         return usuarios.findAll().stream()
+                .filter(usuario -> encargado || (usuario.getSucursal() != null
+                        && usuario.getSucursal().getId().equals(asignada.getId())))
                 // Continúa la llamada encadenada sobre el objeto o resultado anterior.
                 .sorted((a, b) -> a.getUsername().compareToIgnoreCase(b.getUsername()))
                 // Continúa la llamada encadenada sobre el objeto o resultado anterior.
@@ -124,6 +136,10 @@ public class ControladorAdministracionUsuarios {
         // Cierra el bloque o la expresión que se definió anteriormente.
         }
 
+        Sucursal sucursal = sucursales.findById(request.sucursalId()).filter(Sucursal::isActiva)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Selecciona una sucursal activa."));
+
         // Declara un valor local usado por la lógica de este bloque.
         UsuarioSistema nuevo = new UsuarioSistema(
                 // Continúa la expresión o declaración iniciada en las líneas cercanas.
@@ -134,6 +150,8 @@ public class ControladorAdministracionUsuarios {
                 request.nombre().trim(),
                 // Ejecuta esta instrucción de la lógica actual.
                 request.rol());
+        nuevo.setSucursal(sucursal);
+        nuevo.setSucursalConfigurada(true);
 
         // Declara un valor local usado por la lógica de este bloque.
         UsuarioSistema guardado = usuarios.saveAndFlush(nuevo);
@@ -191,6 +209,13 @@ public class ControladorAdministracionUsuarios {
 
         // Declara un valor local usado por la lógica de este bloque.
         UsuarioSistema usuario = encontrada.get();
+        Sucursal sucursalSolicitada = sucursales.findById(request.sucursalId()).filter(Sucursal::isActiva)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Selecciona una sucursal activa."));
+        if (esCajero && (usuario.getSucursal() == null || !usuario.getSucursal().getId().equals(request.sucursalId()))) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("mensaje",
+                    "Solo el encargado puede cambiar la sucursal asignada a una cuenta."));
+        }
         String rolActual = usuario.getRol() == null ? "" : usuario.getRol().trim().toUpperCase(Locale.ROOT);
         String rolSolicitado = request.rol() == null ? "" : request.rol().trim().toUpperCase(Locale.ROOT);
         if (esCajero && ("ENCARGADO".equals(rolActual) || "ENCARGADO".equals(rolSolicitado)
@@ -233,6 +258,8 @@ public class ControladorAdministracionUsuarios {
         usuario.setRol(request.rol());
         // Ejecuta esta instrucción de la lógica actual.
         usuario.setActivo(request.activo());
+        usuario.setSucursal(sucursalSolicitada);
+        usuario.setSucursalConfigurada(true);
         // Controla el flujo de ejecución según esta condición o situación.
         if (request.nuevaContrasena() != null && !request.nuevaContrasena().isBlank()) {
             // Ejecuta esta instrucción de la lógica actual.

@@ -1,5 +1,5 @@
 // Pantalla para consultar cuentas y editar/desactivar con autorización de encargado.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Paginacion from './Paginacion'
 
 const roles = {
@@ -9,7 +9,7 @@ const roles = {
 }
 
 // Función: Componente para que el encargado busque, cree y edite las cuentas del sistema.
-export default function AdministracionUsuarios({ usuarios, cargando, error, onCrear, onActualizar, puedeCrear = true, esCajero = false, usuarioUsername = '' }) {
+export default function AdministracionUsuarios({ usuarios, sucursales = [], cargando, error, onCrear, onActualizar, puedeCrear = true, esCajero = false, usuarioUsername = '' }) {
   // Mantiene los valores del formulario de alta.
   const [nombre, setNombre] = useState('')
   const [username, setUsername] = useState('')
@@ -20,6 +20,11 @@ export default function AdministracionUsuarios({ usuarios, cargando, error, onCr
   const [busqueda, setBusqueda] = useState('')
   const [activo, setActivo] = useState(true)
   const [usuarioEnEdicion, setUsuarioEnEdicion] = useState(null)
+  const [sucursalId, setSucursalId] = useState(String(sucursales[0]?.id ?? ''))
+
+  useEffect(() => {
+    if (!usuarioEnEdicion && !sucursalId && sucursales.length) setSucursalId(String(sucursales[0].id))
+  }, [sucursales, sucursalId, usuarioEnEdicion])
 
   // Busca por nombre, cuenta, rol o estado sin cambiar los datos originales.
   const usuariosFiltrados = usuarios.filter((usuario) =>
@@ -40,6 +45,7 @@ export default function AdministracionUsuarios({ usuarios, cargando, error, onCr
     setPassword('')
     setRol(usuario.rol)
     setActivo(usuario.activo)
+    setSucursalId(String(usuario.sucursalId ?? ''))
   }
 
   // Función: Restablece el formulario.
@@ -50,6 +56,7 @@ export default function AdministracionUsuarios({ usuarios, cargando, error, onCr
     setPassword('')
     setRol('CAJERO')
     setActivo(true)
+    setSucursalId(String(sucursales[0]?.id ?? ''))
   }
 
   // Envia los datos al backend y limpia el formulario si se creo la cuenta.
@@ -61,6 +68,7 @@ export default function AdministracionUsuarios({ usuarios, cargando, error, onCr
       const datos = {
         nombre: nombre.trim(),
         username: username.trim().toLowerCase(),
+        sucursalId: Number(sucursalId || usuarioEnEdicion?.sucursalId),
         ...(usuarioEnEdicion ? { rol, activo, nuevaContrasena: password } : { password, rol }),
       }
       const guardado = usuarioEnEdicion
@@ -81,6 +89,7 @@ export default function AdministracionUsuarios({ usuarios, cargando, error, onCr
       username: usuario.username,
       rol: usuario.rol,
       activo: false,
+      sucursalId: usuario.sucursalId,
     })
   }
 
@@ -115,6 +124,14 @@ export default function AdministracionUsuarios({ usuarios, cargando, error, onCr
               <option value="ENCARGADO">Encargado de tienda</option>
             </select>
           </div>
+          <div>
+            <label className="form-label" htmlFor="usuario-sucursal">Sucursal asignada</label>
+            <select id="usuario-sucursal" className="form-select" value={sucursalId} onChange={(e) => setSucursalId(e.target.value)} disabled={esCajero} required>
+              <option value="" disabled>Selecciona una sucursal</option>
+              {sucursales.map((item) => <option key={item.id} value={item.id}>{item.codigo} · {item.nombre}</option>)}
+              {usuarioEnEdicion && !sucursales.some((item) => String(item.id) === String(usuarioEnEdicion.sucursalId)) && <option value={usuarioEnEdicion.sucursalId}>{usuarioEnEdicion.sucursalCodigo} · {usuarioEnEdicion.sucursal}</option>}
+            </select>
+          </div>
           {usuarioEnEdicion && <div>
             <label className="form-label" htmlFor="usuario-activo">Estado de la cuenta</label>
             <select id="usuario-activo" className="form-select" value={activo ? 'true' : 'false'} onChange={(e) => setActivo(e.target.value === 'true')}>
@@ -140,7 +157,7 @@ export default function AdministracionUsuarios({ usuarios, cargando, error, onCr
         {cargando ? <div className="audit-empty">Cargando usuarios...</div> : <>
           <div className="table-responsive">
             <table className="table align-middle">
-              <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+              <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Sucursal</th><th>Estado</th><th>Acciones</th></tr></thead>
               <tbody>
                 {usuariosPagina.map((usuario) => {
                   const puedeGestionarCuenta = !esCajero || (usuario.rol !== 'ENCARGADO'
@@ -149,11 +166,12 @@ export default function AdministracionUsuarios({ usuarios, cargando, error, onCr
                   <td className="fw-semibold">{usuario.nombre}</td>
                   <td>{usuario.username}</td>
                   <td>{roles[usuario.rol] || usuario.rol}</td>
+                  <td>{usuario.sucursal ?? 'Sin asignar'}</td>
                   <td><span className={`badge ${usuario.activo ? 'text-bg-success' : 'text-bg-secondary'}`}>{usuario.activo ? 'Activo' : 'Inactivo'}</span></td>
                   <td className="text-nowrap">{puedeGestionarCuenta ? <><button className="btn btn-outline-dark btn-sm me-2" type="button" onClick={() => editar(usuario)}>Editar</button>{usuario.activo && <button className="btn btn-outline-danger btn-sm" type="button" onClick={() => desactivar(usuario)}>Eliminar</button>}</> : <small className="text-muted">Requiere encargado</small>}</td>
                 </tr>
                 })}
-                {!usuariosFiltrados.length && <tr><td colSpan="5" className="text-center text-muted py-4">{usuarios.length ? 'No hay usuarios que coincidan con la busqueda.' : 'Aun no hay cuentas registradas.'}</td></tr>}
+                {!usuariosFiltrados.length && <tr><td colSpan="6" className="text-center text-muted py-4">{usuarios.length ? 'No hay usuarios que coincidan con la busqueda.' : 'Aun no hay cuentas registradas.'}</td></tr>}
               </tbody>
             </table>
           </div>
