@@ -7,9 +7,9 @@
 **Campus:** Ixtepec<br>
 **Semestre y grupo:** Séptimo, 708<br>
 **Docente:** Florentino Ruiz<br>
-**Integrantes:** [Nombre completo — matrícula — usuario GitHub de cada integrante]<br>
-**Fecha de entrega:** [Completar]<br>
-**Versión:** Entrega académica — [parcial/final]
+**Integrantes:** [Obed Yasir Guzmán Robles — matrícula: 0223080029 ]<br>
+**Fecha de entrega:** [3 de Diciembre del 2026]<br>
+**Versión:** Entrega académica — [parcial 2]
 
 ---
 
