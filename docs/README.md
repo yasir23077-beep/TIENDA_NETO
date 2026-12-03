@@ -17,10 +17,9 @@
 ## Pendientes de entrega escolar
 
 - Reporte formal en PDF con portada, introducción, desarrollo, conclusiones y referencias, según el formato del profesor.
-- Capturas propias de la aplicación y de `docker compose ps` en `assets/capturas/`.
 - Completar o confirmar los datos institucionales, integrantes y requisitos particulares que indique el profesor.
 
-Los manuales y diagramas describen el código y la configuración actuales. Las capturas no se inventan: deben tomarse desde una ejecución real del sistema.
+Los manuales y diagramas describen el código y la configuración actuales. Las [capturas y sus descripciones](../assets/capturas/README.md) incluyen evidencia de Docker, de la aplicación y del conector ZK.
 
 ## Seguridad
 

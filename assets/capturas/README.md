@@ -1,5 +1,34 @@
-# Capturas del proyecto
+# Evidencias del sistema
 
-Coloca aquí capturas propias de las pantallas de inicio de sesión, punto de venta, selección de forma de pago, catálogo, inventario e historial.
+Las copias adicionales se guardan en `publicadas/`. Antes de publicarlas se ocultaron nombres de cuenta, texto de contraseñas, identificadores locales y la imagen biométrica. No se incluye ninguna captura con una huella real legible.
 
-Antes de compartir una captura, revisa que no muestre contraseñas, tokens ni información personal o privada. Usa nombres descriptivos, por ejemplo `punto-de-venta.png` o `inventario-sucursal.png`.
+## Docker
+
+| Captura | Descripción |
+|---|---|
+| [docker-compose-ps](Docker/Captura%20de%20pantalla%202026-12-03%20103221.png) | Salida de `docker compose ps`: backend y frontend activos; base de datos saludable. |
+| [Construcción de Compose](publicadas/construccion-docker-compose.png) | Primer comando desde una ruta sin Compose y construcción correcta desde la carpeta del proyecto. |
+| [Servicios y configuración](publicadas/servicios-y-configuracion-docker.png) | Imágenes y contenedores creados; la captura muestra `.env.example`, sin contraseñas reales. |
+| [Docker Desktop](publicadas/contenedores-en-docker-desktop.png) | Vista de los contenedores del proyecto en Docker Desktop. |
+
+## Interfaz y operación
+
+| Captura | Descripción |
+|---|---|
+| [Inicio de sesión](publicadas/inicio-de-sesion.png) | Pantalla inicial para acceder al sistema. |
+| [Punto de venta](publicadas/punto-de-venta.png) | Formulario de venta y carrito; se ocultó el nombre de la cuenta. |
+| [Historial](publicadas/historial-de-ventas.png) | Filtros y registros de ventas; se ocultó el nombre de la cuenta. |
+| [Catálogo de productos](publicadas/catalogo-de-productos.png) | Formulario y tabla de productos; se ocultó el nombre de la cuenta. |
+| [Sucursales y productos](publicadas/sucursales-y-productos.png) | Sección inferior del catálogo y listado de sucursales. |
+| [Punto de venta con lector opcional](publicadas/captura-del-punto-de-venta.png) | Campos de venta, pago y código de barras. |
+| [Sesión expirada](publicadas/inicio-de-sesion-expirada.png) | Mensaje de expiración de sesión; se ocultó el campo que tenía texto enmascarado. |
+
+## Conector ZK
+
+| Captura | Descripción |
+|---|---|
+| [Conector iniciado](publicadas/conector-de-huella-iniciado.png) | Ejecución del script para iniciar el conector local. |
+| [Permiso del conector](publicadas/permiso-del-conector-redactado.png) | Prueba del permiso local y del conector; se ocultó el identificador de Windows y datos de la consola. |
+| [Demo ZK](publicadas/demo-zk-verificacion-redactada.png) | Pantalla del SDK con verificación exitosa; se ocultaron la huella y el número de serie del lector. |
+
+Las pruebas biométricas publicadas sirven como evidencia de la aplicación del SDK; no contienen la imagen de una huella real.
