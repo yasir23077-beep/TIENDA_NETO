@@ -18,4 +18,3 @@
 | CP-05 | Registrar entrada de inventario con perfil autorizado | Aumenta el saldo y se conserva el movimiento | Pendiente |
 | CP-06 | Intentar un cambio con perfil sin permiso | La API rechaza el cambio y no altera los datos | Pendiente |
 
-Completa “Resultado obtenido” con evidencia de una ejecución real. No marques casos como aprobados sin probarlos.
