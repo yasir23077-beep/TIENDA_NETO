@@ -1,20 +1,27 @@
 # Documentación del proyecto
 
-## Documentos disponibles
+## Manuales y diagramas
 
-- [Guía de Docker](DOCKER.md): configuración, inicio y administración local de los contenedores.
-- [Avances para la presentación](AVANCES_PROYECTO_PRESENTACION.md): resumen, archivos principales y guion sugerido para diapositivas.
+- [Manual de usuario](MANUAL_USUARIO.md): acceso al sistema, ventas, inventario, catálogos, usuarios e historial.
+- [Manual técnico](MANUAL_TECNICO.md): arquitectura, configuración, API, base de datos, Docker y solución de problemas.
+- [Diagramas del sistema](DIAGRAMAS.md): arquitectura, casos de uso y modelo de datos.
 
-## Pendiente para la entrega escolar
+## Docker y exposición
+
+- [Guía de Docker](DOCKER.md): configuración, inicio y administración local de contenedores.
+- [Guía de entrega Docker](ENTREGA_DOCKER.md): pasos para que otra persona clone y ejecute el proyecto.
+- [Guía para exponer](GUIA_EXPOSICION.md) y [avances de presentación](AVANCES_PROYECTO_PRESENTACION.md).
+- Presentaciones: [actualizada](PRESENTACION_SISTEMA_VENTAS_NETO_ACTUALIZADA.pptx) y [anterior](PRESENTACION_SISTEMA_VENTAS_NETO.pptx).
+- [Inventario detallado del repositorio](INVENTARIO_REPOSITORIO.md).
+
+## Pendientes de entrega escolar
 
 - Reporte formal en PDF con portada, introducción, desarrollo, conclusiones y referencias, según el formato del profesor.
-- Diagramas del sistema (arquitectura, casos de uso y modelo de datos).
-- Manual de usuario y manual técnico con capturas propias.
-- Diapositivas finales, si el curso las solicita.
-- Completar campus, materia, docente, grupo e integrantes en el README.
+- Capturas propias de la aplicación y de `docker compose ps` en `assets/capturas/`.
+- Completar o confirmar los datos institucionales, integrantes y requisitos particulares que indique el profesor.
 
-No se agregaron datos institucionales ni resultados de pruebas que no estuvieran disponibles.
+Los manuales y diagramas describen el código y la configuración actuales. Las capturas no se inventan: deben tomarse desde una ejecución real del sistema.
 
-## Seguridad de credenciales
+## Seguridad
 
-La plantilla actual contiene solo valores marcadores. Una versión anterior del archivo de ejemplo pudo estar en commits previos; reemplazarla aquí no borra esos commits. Cambia cualquier clave de demostración anterior que se haya usado y no la reutilices. No se reescribió el historial Git para evitar alterar ramas remotas sin autorización expresa.
+La plantilla `.env.example` contiene marcadores; `.env` con claves reales debe permanecer local y fuera de Git. No publiques archivos de huellas ni respaldos con información personal.
