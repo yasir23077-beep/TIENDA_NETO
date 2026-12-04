@@ -13,14 +13,17 @@
 - [Guía para exponer](GUIA_EXPOSICION.md) y [avances de presentación](AVANCES_PROYECTO_PRESENTACION.md).
 - Presentaciones: [actualizada](PRESENTACION_SISTEMA_VENTAS_NETO_ACTUALIZADA.pptx) y [anterior](PRESENTACION_SISTEMA_VENTAS_NETO.pptx).
 - [Inventario detallado del repositorio](INVENTARIO_REPOSITORIO.md).
+- [Esquema SQL de la base de datos](../data/database/esquema_tienda_neto.sql) y [notas de persistencia](../data/database/README.md).
+- [Reporte del proyecto (PDF)](REPORTE_PROYECTO.pdf), [fuente editable](REPORTE_PROYECTO.md) y [script de exportación](exportar_reporte_pdf.py). Completa la portada y vuelve a generarlo con `python docs/exportar_reporte_pdf.py`.
 
 ## Pendientes de entrega escolar
 
-- Reporte formal en PDF con portada, introducción, desarrollo, conclusiones y referencias, según el formato del profesor.
-- Capturas propias de la aplicación y de `docker compose ps` en `assets/capturas/`.
+- Completar los campos de portada del reporte PDF con los datos definitivos del equipo y exportar de nuevo tras los cambios.
 - Completar o confirmar los datos institucionales, integrantes y requisitos particulares que indique el profesor.
 
-Los manuales y diagramas describen el código y la configuración actuales. Las capturas no se inventan: deben tomarse desde una ejecución real del sistema.
+El reporte PDF ya está generado. Antes de entregar, completa en la fuente Markdown los campos entre corchetes, confirma los datos y vuelve a generarlo con el comando indicado arriba.
+
+Los manuales y diagramas describen el código y la configuración actuales. Las [capturas y sus descripciones](../assets/capturas/README.md) incluyen evidencia de Docker, de la aplicación y del conector ZK.
 
 ## Seguridad
 

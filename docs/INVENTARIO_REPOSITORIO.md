@@ -2,7 +2,7 @@
 
 ## Para qué sirve este documento
 
-Este documento describe los archivos del proyecto de ventas: qué responsabilidad tienen, cómo se relacionan y qué partes son configuración, código, documentación o archivos generados. La revisión incluye los **120 archivos que Git registra actualmente**, además de los documentos nuevos que existen en la carpeta de trabajo pero todavía no están registrados en Git.
+Este documento describe la organización y las responsabilidades de los archivos principales del proyecto de ventas. El estado de Git cambia conforme se trabaja; consulta `git status --short` para ver los cambios locales actuales y `git ls-files` para conocer los archivos registrados.
 
 Git registra los cambios confirmados (commits) y los que se agregan al área de preparación. Un archivo que exista en la computadora no necesariamente está en Git. Por ejemplo, el archivo `.env` local y las dependencias descargadas no deben compartirse como código del repositorio.
 
@@ -233,26 +233,18 @@ Los `.dll` y `.exe` generados por este proceso están excluidos de Git. Por eso,
 | `docs/PRESENTACION_SISTEMA_VENTAS_NETO_ACTUALIZADA.pptx` | Presentación de 12 diapositivas actualizada para explicar las dificultades reportadas del sistema anterior, el prototipo, sus límites y los dispositivos realmente utilizados. |
 | `docs/PRESENTACION_SISTEMA_VENTAS_NETO.pptx` | Versión previa de la presentación. Puede diferir de la versión actualizada. |
 | `tests/README.md` | Describe la prueba automatizada de arranque y enumera casos funcionales que aún deben ejecutarse y documentarse con resultados reales. |
-| `data/database/README.md` | Explica que Hibernate crea/actualiza el esquema desde las entidades y que MariaDB persiste en un volumen Docker; no hay scripts SQL de creación versionados. |
-| `assets/capturas/README.md` | Indica qué capturas se recomienda colocar y recuerda revisar que no incluyan claves o información privada. La carpeta no contiene capturas propias en el inventario actual. |
+| `data/database/README.md` | Explica el esquema JPA, el SQL de referencia y la persistencia de MariaDB en un volumen Docker. |
+| `data/database/esquema_tienda_neto.sql` | Script SQL de referencia para crear la base y las siete tablas actuales en MySQL/MariaDB. Docker no lo ejecuta como migración. |
+| `docs/REPORTE_PROYECTO.md` | Borrador editable del reporte formal; requiere completar la portada y exportarlo a PDF antes de entregar. |
+| `docs/REPORTE_PROYECTO.pdf` | Exportación actual del reporte. Conserva campos entre corchetes hasta completar los datos de portada. |
+| `docs/exportar_reporte_pdf.py` | Exporta la fuente Markdown del reporte a PDF usando la biblioteca estándar de Python. |
+| `assets/capturas/README.md` | Índice de capturas publicadas de Docker, la interfaz y el conector ZK; recuerda revisar que no incluyan claves o información privada. |
 | `build-check/favicon.svg` | Copia de un icono SVG que se encuentra en la carpeta `build-check`; archivo de recurso estático, no es una parte esencial del código fuente. |
 | `build-check/icons.svg` | Copia de una hoja SVG de iconos en `build-check`; recurso estático registrado. |
 
-## Archivos de la carpeta de trabajo que todavía no están en Git
+## Estado de Git
 
-Al momento de crear esta guía, estos archivos aparecen en la computadora como cambios nuevos o modificados. Para que estén en el repositorio remoto, primero deben agregarse, confirmarse en un commit y luego subirse. Esta guía no realiza esas acciones.
-
-| Archivo | Estado y propósito |
-|---|---|
-| `.gitignore` | Modificado localmente; la versión de trabajo agrega exclusiones relacionadas con credenciales, compilaciones y archivos generados. |
-| `README.md` | Modificado localmente; incluye documentación y el enlace a la presentación actualizada. |
-| `docs/GUIA_CODIGO_AVANCES.md` | Nuevo en la carpeta de trabajo; explicación comentada de algunos archivos de código. |
-| `docs/GUIA_EXPOSICION.md` | Nuevo en la carpeta de trabajo; guion de presentación oral. |
-| `docs/crear_presentacion.py` | Nuevo en la carpeta de trabajo; generador de la presentación. |
-| `docs/PRESENTACION_SISTEMA_VENTAS_NETO_ACTUALIZADA.pptx` | Nuevo en la carpeta de trabajo; PowerPoint revisado. |
-| `docs/PRESENTACION_SISTEMA_VENTAS_NETO.pptx` | Nuevo en la carpeta de trabajo; archivo previo de PowerPoint. |
-| `docs/~$PRESENTACION_SISTEMA_VENTAS_NETO_ACTUALIZADA.pptx` | Archivo temporal de bloqueo creado por PowerPoint cuando el documento está abierto. No debe agregarse a Git ni entregarse. |
-| `docs/INVENTARIO_REPOSITORIO.md` | Este documento. Se crea como parte de la solicitud actual y todavía debe agregarse a Git si se quiere incluir en el remoto. |
+No se mantiene una lista fija de cambios locales porque queda obsoleta después de cada edición. Antes de preparar una entrega, ejecuta `git status --short` desde la raíz. Revisa cada archivo nuevo o modificado y no agregues `.env`, contraseñas, artefactos generados ni archivos temporales. Para compartir cambios, agrégalos a un commit y súbelos a la rama correspondiente según el flujo del equipo.
 
 ## Archivos locales que normalmente no se comparten
 
@@ -279,8 +271,7 @@ La interfaz se abre normalmente en `http://localhost:5174`. Los puertos y las cr
 
 ## Observaciones importantes sobre el estado del repositorio
 
-- La descripción de Git muestra **120 archivos registrados** y, además, varios documentos y cambios locales pendientes. La lista puede cambiar después de agregar o quitar archivos.
-- `docs/GUIA_CODIGO_AVANCES.md` y `fronted/README.md` no están totalmente sincronizados: el README del frontend apunta a un documento detallado dentro de `servicioo/`, pero esa ruta no aparece en los archivos actuales.
+- Este inventario describe rutas y responsabilidades principales; no pretende ser un conteo inmutable de cada archivo. Usa `rg --files` para inspeccionar el árbol actual.
 - La guía de avances contiene referencias históricas que pueden describir la huella como simulación. El conector actual es un módulo local aparte; para afirmar integración completa en ventas todavía se debe verificar el recorrido extremo a extremo en cada computadora.
 - El sistema se entrega como código de Git y configuración; Docker construye contenedores en la computadora que lo ejecuta. Git no almacena el volumen de base de datos ni sus ventas locales.
 - No se debe afirmar que el prototipo elimina las caídas del sistema actual: Compose permite levantar una instancia de demostración, pero el proyecto no incluye alta disponibilidad ni modo sin conexión.

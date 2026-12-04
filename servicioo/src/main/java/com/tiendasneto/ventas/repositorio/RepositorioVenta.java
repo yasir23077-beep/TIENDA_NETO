@@ -16,6 +16,7 @@ import org.springframework.data.repository.query.Param;
 
 // Declara interface RepositorioVenta y define su bloque de implementación.
 public interface RepositorioVenta extends JpaRepository<Venta, Long> {
+    List<Venta> findBySucursalIgnoreCaseOrderByFechaDesc(String sucursal);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select v from Venta v where v.id = :id")
     Optional<Venta> bloquearPorId(@Param("id") Long id);

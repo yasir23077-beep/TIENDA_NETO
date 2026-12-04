@@ -13,6 +13,7 @@ import com.tiendasneto.ventas.repositorio.RepositorioSucursal;
 // Importa com.tiendasneto.ventas.servicio.ServicioAuditoria para poder usar ese tipo o paquete en este archivo.
 import com.tiendasneto.ventas.servicio.ServicioAuditoria;
 import com.tiendasneto.ventas.servicio.ServicioConfirmacionContrasena;
+import com.tiendasneto.ventas.servicio.ServicioSucursalUsuario;
 // Importa jakarta.validation.Valid para poder usar ese tipo o paquete en este archivo.
 import jakarta.validation.Valid;
 // Importa org.springframework.http.HttpStatus para poder usar ese tipo o paquete en este archivo.
@@ -44,22 +45,30 @@ public class ControladorSucursal {
     // Declara un atributo o constante disponible en el ámbito indicado.
     private final ServicioAuditoria auditoria;
     private final ServicioConfirmacionContrasena confirmacionContrasena;
+    private final ServicioSucursalUsuario sucursalUsuario;
 
     // Función: Constructor: crea un objeto ControladorSucursal con las dependencias que necesita.
     public ControladorSucursal(RepositorioSucursal repo, ServicioAuditoria auditoria,
-            ServicioConfirmacionContrasena confirmacionContrasena) {
+            ServicioConfirmacionContrasena confirmacionContrasena, ServicioSucursalUsuario sucursalUsuario) {
         // Asigna o consulta el atributo de esta instancia.
         this.repo = repo;
         // Asigna o consulta el atributo de esta instancia.
         this.auditoria = auditoria;
         this.confirmacionContrasena = confirmacionContrasena;
+        this.sucursalUsuario = sucursalUsuario;
     // Cierra el bloque o la expresión que se definió anteriormente.
     }
 
     // Aplica la anotación @GetMapping a la declaración que sigue.
     @GetMapping
     // Función: Consulta los datos de esta sección, los convierte a respuestas y los devuelve.
-    public List<RespuestaSucursal> listar() {
+    public List<RespuestaSucursal> listar(@AuthenticationPrincipal UserDetails actor) {
+        return List.of(RespuestaSucursal.desde(sucursalUsuario.exigirAsignada(actor)));
+    }
+
+    @GetMapping("/administracion")
+    @PreAuthorize("hasRole('ENCARGADO')")
+    public List<RespuestaSucursal> listarParaAdministracion() {
         // Devuelve el resultado calculado por este método o bloque.
         return repo.findByActivaTrueOrderByNombreAsc().stream().map(RespuestaSucursal::desde).toList();
     // Cierra el bloque o la expresión que se definió anteriormente.
@@ -109,6 +118,7 @@ public class ControladorSucursal {
     public ResponseEntity<Void> eliminar(@PathVariable Long id, @AuthenticationPrincipal UserDetails actor,
             @RequestHeader(name = "X-Confirm-Password", required = false) String contrasena) {
         confirmacionContrasena.exigir(contrasena, actor);
+        sucursalUsuario.exigirAsignacion(id, actor);
         var encontrada = repo.findById(id);
         if (encontrada.isEmpty()) return ResponseEntity.notFound().build();
         Sucursal sucursal = encontrada.get();

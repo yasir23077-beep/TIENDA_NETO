@@ -16,7 +16,7 @@ import ConfirmacionAccion from './componentes/ConfirmacionAccion'
 import { cerrarSesion as cerrarSesionApi, obtenerSesion } from '../servicios/servicioAutenticacion'
 import { listarAuditoria } from '../servicios/servicioAuditoria'
 import { actualizarUsuario as actualizarUsuarioApi, crearUsuario, listarUsuarios } from '../servicios/servicioAdministracionUsuarios'
-import { actualizarProducto, crearProducto, crearSucursal, eliminarProducto, eliminarSucursal, listarProductos, listarSucursales, obtenerProducto } from '../servicios/servicioCatalogo'
+import { actualizarProducto, crearProducto, crearSucursal, eliminarProducto, eliminarSucursal, listarProductos, listarSucursales, listarSucursalesAdministracion, obtenerProducto } from '../servicios/servicioCatalogo'
 import { actualizarVenta, cancelarVenta, crearVentaLote, devolverVenta, listarVentas } from '../servicios/servicioVenta'
 import { listarExistencias } from '../servicios/servicioInventario'
 import { exportarCsv } from '../servicios/exportarCsv'
@@ -40,9 +40,9 @@ function Aplicacion() {
   const [cargandoProductos, setCargandoProductos] = useState(false)
   const [errorProductos, setErrorProductos] = useState('')
   const [sucursales, setSucursales] = useState([])
-  // Sucursal elegida para la captura y sucursal seleccionada en el filtro.
+  const [sucursalesAdministracion, setSucursalesAdministracion] = useState([])
+  // La sucursal operativa proviene del perfil asignado en la base de datos.
   const [sucursalActual, setSucursalActual] = useState('')
-  const [filtroSucursal, setFiltroSucursal] = useState('')
   const [busquedaVenta, setBusquedaVenta] = useState('')
   const [fechaInicio, setFechaInicio] = useState('')
   const [fechaFin, setFechaFin] = useState('')
@@ -68,7 +68,7 @@ function Aplicacion() {
   const [errorUsuarios, setErrorUsuarios] = useState('')
   const puedeGestionarUsuarios = ['cajero', 'encargado'].includes(usuarioActual?.role)
 
-  // Las acciones sensibles verifican la huella local y despues conservan la validacion de contrasena del servidor.
+  // Las acciones sensibles admiten huella opcional; la contrasena siempre se valida en el servidor.
   const pedirConfirmacion = (solicitud) => new Promise((resolve) => {
     resolverConfirmacionRef.current = resolve
     setSolicitudConfirmacion({ ...solicitud, requiereHuella: Boolean(solicitud.requiereContrasena) })
@@ -128,7 +128,7 @@ function Aplicacion() {
       const [listaProductos, listaSucursales] = await Promise.all([listarProductos(), listarSucursales()])
       setProductos(listaProductos)
       setSucursales(listaSucursales)
-      setSucursalActual((actual) => listaSucursales.some((item) => item.nombre === actual) ? actual : (listaSucursales[0]?.nombre ?? ''))
+      setSucursalActual(usuarioActual?.sucursal ?? listaSucursales[0]?.nombre ?? '')
       return true
     } catch (error) {
       setErrorProductos(`No se pudo cargar el catálogo: ${error.message}`)
@@ -190,6 +190,15 @@ function Aplicacion() {
       .finally(() => { if (activa) setCargandoUsuarios(false) })
     return () => { activa = false }
   }, [pestana, puedeGestionarUsuarios])
+
+  useEffect(() => {
+    if (pestana !== 'usuarios' || usuarioActual?.role !== 'encargado') return
+    let activa = true
+    listarSucursalesAdministracion()
+      .then((lista) => { if (activa) setSucursalesAdministracion(lista) })
+      .catch((error) => { if (activa) setErrorUsuarios(error.message) })
+    return () => { activa = false }
+  }, [pestana, usuarioActual])
 
   // Función: Guarda el perfil de usuario confirmado por el servidor.
   const iniciarSesion = (usuario) => {
@@ -462,7 +471,7 @@ function Aplicacion() {
   // Evita dividir entre cero cuando todavía no existen ventas.
   const promedioVenta = totalTransacciones ? totalVentas / totalTransacciones : 0
   // Aplica primero el filtro por sucursal para reducir los registros del historial.
-  const ventasVisibles = ventas.filter((venta) => !filtroSucursal || (venta.sucursal || 'Sin sucursal') === filtroSucursal)
+  const ventasVisibles = ventas
   // Filtra por texto y por el rango de fechas seleccionado.
   const ventasFiltradas = ventasVisibles.filter((venta) => {
     const texto = busquedaVenta.trim().toLocaleLowerCase()
@@ -588,7 +597,7 @@ function Aplicacion() {
             <p className="sidebar-label">MÓDULO DE VENTAS</p>
             {puedeRegistrarVenta && <button className="side-link active" onClick={() => document.getElementById('registro')?.scrollIntoView({ behavior: 'smooth' })}><span className="side-icon">＋</span><span>Nueva venta</span><b>›</b></button>}
             <button className="side-link" onClick={() => setPestana('historial')}><span className="side-icon">▤</span><span>Tickets cobrados</span><b className="side-count">{totalTransacciones}</b></button>
-            <div className="sidebar-catalog-hint"><strong>{productos.length} productos</strong><span>en catálogo</span><strong>{sucursales.length} sucursales</strong><span>disponibles</span></div>
+            <div className="sidebar-catalog-hint"><strong>{productos.length} productos</strong><span>en catálogo</span><strong>Sucursal asignada</strong><span>{sucursalActual || 'Cargando…'}</span></div>
             <div className="sidebar-profile"><span className="profile-mini">{usuarioActual.initials?.slice(0, 1) ?? 'U'}</span><div><small>SESIÓN ACTIVA</small><strong>{usuarioActual.roleLabel}</strong></div></div>
           </aside>
 
@@ -596,7 +605,7 @@ function Aplicacion() {
             <section id="registro" className="content-card capture-card">
               <div className="section-title"><div className="title-with-mark"><span className="title-mark">+</span><div><p className="eyebrow">PUNTO DE VENTA</p><h2>{enEdicion ? 'Editar venta' : 'Registrar una venta'}</h2></div></div>
                 <span className="live-indicator"><i /> Listo para operar</span></div>
-              <FormularioVenta key={enEdicion?.id ?? 'nueva'} ventaEnEdicion={enEdicion} productos={productos} existencias={existenciasSucursal} sucursales={sucursales} sucursalActual={sucursalActual} onSucursalChange={setSucursalActual} onGuardar={guardar} onCancelar={() => setEnEdicion(null)} />
+              <FormularioVenta key={enEdicion?.id ?? 'nueva'} ventaEnEdicion={enEdicion} productos={productos} existencias={existenciasSucursal} sucursales={sucursales} sucursalActual={sucursalActual} onGuardar={guardar} onCancelar={() => setEnEdicion(null)} />
             </section>
             <div className="quick-tip"><span>i</span><p>Agrega al carrito todos los productos del cliente y confirma el total una sola vez.</p></div>
           </div>
@@ -607,10 +616,10 @@ function Aplicacion() {
           <div className="section-title"><div><p className="eyebrow">MOVIMIENTOS DE LA SUCURSAL</p><h2>Historial de ventas</h2></div><div className="d-flex align-items-center gap-2"><span className="records-count">{ventasFiltradas.length} resultados</span><button className="btn btn-outline-dark btn-sm" type="button" onClick={exportarVentas} disabled={!ventasFiltradas.length}>Exportar CSV</button></div></div>
           <div className="history-filters">
             <label>Buscar<input className="form-control" type="search" value={busquedaVenta} onChange={(e) => { setBusquedaVenta(e.target.value); setPaginaVentas(1) }} placeholder="Folio, producto, cantidad o sucursal" /></label>
-            <label>Sucursal<select className="form-select" value={filtroSucursal} onChange={(e) => { setFiltroSucursal(e.target.value); setPaginaVentas(1) }}><option value="">Todas las sucursales</option><option value="Sin sucursal">Ventas antiguas sin sucursal</option>{sucursales.map((item) => <option key={item.id} value={item.nombre}>{item.nombre}</option>)}</select></label>
+            <label>Sucursal asignada<div className="form-control-plaintext border rounded px-3">{sucursalActual}</div></label>
             <label>Desde<input className="form-control" type="date" value={fechaInicio} onChange={(e) => { setFechaInicio(e.target.value); setPaginaVentas(1) }} /></label>
             <label>Hasta<input className="form-control" type="date" value={fechaFin} onChange={(e) => { setFechaFin(e.target.value); setPaginaVentas(1) }} /></label>
-            <button className="btn btn-outline-secondary clear-filters" type="button" onClick={() => { setBusquedaVenta(''); setFiltroSucursal(''); setFechaInicio(''); setFechaFin(''); setPaginaVentas(1) }}>Limpiar filtros</button>
+            <button className="btn btn-outline-secondary clear-filters" type="button" onClick={() => { setBusquedaVenta(''); setFechaInicio(''); setFechaFin(''); setPaginaVentas(1) }}>Limpiar filtros</button>
           </div>
           <TablaVentas ventas={ventasPagina} cargando={cargandoVentas} onEditar={(venta) => { setEnEdicion(venta); setPestana('venta') }} onDevolver={devolver} onCancelarTicket={cancelarTicket} puedeEditar={puedeEditar} puedeEliminar={puedeEliminar} />
           <Paginacion total={ventasFiltradas.length} pagina={paginaActual} onCambiar={setPaginaVentas} tamano={ventasPorPagina} etiqueta="ventas" />
@@ -623,7 +632,7 @@ function Aplicacion() {
             <article className="metric-card"><span className="metric-icon blue-icon">▤</span><div><small>TRANSACCIONES</small><strong>{totalTransacciones}</strong><span className="metric-note">Tickets cobrados</span></div></article>
             <article className="metric-card"><span className="metric-icon pale-icon">◷</span><div><small>PROMEDIO POR VENTA</small><strong>{moneda.format(promedioVenta)}</strong><span className="metric-note">Por registro</span></div></article>
           </div>
-          <section className="content-card history-card branch-summary-card"><div className="section-title"><div><p className="eyebrow">COMPARATIVO</p><h2>Actividad por sucursal</h2></div><div className="d-flex align-items-center gap-2"><span className="records-count">{sucursales.length} sucursales</span><button className="btn btn-outline-dark btn-sm" type="button" onClick={exportarResumen} disabled={!sucursalesResumenFiltradas.length}>Exportar CSV</button></div></div>
+          <section className="content-card history-card branch-summary-card"><div className="section-title"><div><p className="eyebrow">TU SUCURSAL</p><h2>Actividad de tu sucursal</h2></div><div className="d-flex align-items-center gap-2"><span className="records-count">{sucursalActual}</span><button className="btn btn-outline-dark btn-sm" type="button" onClick={exportarResumen} disabled={!sucursalesResumenFiltradas.length}>Exportar CSV</button></div></div>
             <label className="catalog-search">Buscar sucursal<input className="form-control" type="search" value={busquedaResumen} onChange={(e) => { setBusquedaResumen(e.target.value); setPaginaResumen(1) }} placeholder="Nombre de sucursal" /></label>
             <div className="table-responsive"><table className="table align-middle"><thead><tr><th>Sucursal</th><th className="text-end">Transacciones</th><th className="text-end">Venta acumulada</th></tr></thead><tbody>
               {filasResumenPagina.map((item) => <tr key={item.id}><td className="fw-semibold">{item.nombre}</td><td className="text-end">{item.cantidad}</td><td className="text-end fw-bold">{moneda.format(item.total)}</td></tr>)}
@@ -636,7 +645,7 @@ function Aplicacion() {
         {/* Mantenimiento de los catálogos de productos y sucursales. */}
         {pestana === 'catalogos' && <GestionCatalogos productos={productos} sucursales={sucursales} puedeAdministrar={puedeGestionarCatalogos} cargandoProductos={cargandoProductos} errorProductos={errorProductos} onRecargarCatalogos={cargarCatalogos} onBuscarProducto={obtenerProducto} onCrearProducto={guardarProducto} onActualizarProducto={actualizarProductoCatalogo} onCrearSucursal={guardarSucursal} onEliminarProducto={eliminarProductoCatalogo} onEliminarSucursal={eliminarSucursalCatalogo} />}
         {pestana === 'inventario' && <GestionInventario sucursales={sucursales} puedeAdministrar={puedeGestionarCatalogos} onAviso={(texto) => setMensaje({ texto })} onPedirContrasena={() => pedirConfirmacion({ titulo: 'Confirmar movimiento de inventario', texto: 'Este movimiento cambia existencias de la sucursal. Confirma tu contraseña para registrarlo.', requiereContrasena: true, boton: 'Registrar movimiento' })} />}
-        {pestana === 'usuarios' && puedeGestionarUsuarios && <AdministracionUsuarios usuarios={usuarios} cargando={cargandoUsuarios} error={errorUsuarios} onCrear={guardarUsuario} onActualizar={actualizarUsuarioAdmin} puedeCrear={puedeAdministrar} esCajero={usuarioActual.role === 'cajero'} usuarioUsername={usuarioActual.username} />}
+        {pestana === 'usuarios' && puedeGestionarUsuarios && <AdministracionUsuarios usuarios={usuarios} sucursales={sucursalesAdministracion.length ? sucursalesAdministracion : sucursales} cargando={cargandoUsuarios} error={errorUsuarios} onCrear={guardarUsuario} onActualizar={actualizarUsuarioAdmin} puedeCrear={puedeAdministrar} esCajero={usuarioActual.role === 'cajero'} usuarioUsername={usuarioActual.username} />}
         {/* Bitácora restringida visualmente al perfil encargado. */}
         {pestana === 'auditoria' && puedeAdministrar && <TablaAuditoria registros={auditoria} cargando={cargandoAuditoria} error={errorAuditoria} />}
         <footer className="page-footer"><span>NETO VENTAS</span><span>Administración de sucursal · MXN</span></footer>

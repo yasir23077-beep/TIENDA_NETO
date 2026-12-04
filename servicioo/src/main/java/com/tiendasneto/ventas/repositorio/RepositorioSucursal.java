@@ -18,5 +18,6 @@ public interface RepositorioSucursal extends JpaRepository<Sucursal, Long> {
     java.util.Optional<Sucursal> findFirstByNombreIgnoreCase(String nombre);
     // Valida que el código no esté repetido.
     boolean existsByCodigoIgnoreCase(String codigo);
+    java.util.Optional<Sucursal> findFirstByCodigoIgnoreCase(String codigo);
 // Cierra el bloque o la expresión que se definió anteriormente.
 }

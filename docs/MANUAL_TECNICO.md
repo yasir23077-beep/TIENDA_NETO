@@ -29,7 +29,7 @@ servicioo/                   API Spring Boot
   src/main/resources/         Configuración Spring
   src/test/                  Pruebas automatizadas existentes
 fingerprint-bridge/          Conector ZK de Windows, separado de Docker
-data/database/               Notas y recursos de datos
+data/database/               Esquema SQL de referencia y notas de persistencia
 docs/                        Manuales, diagramas y guías
 ```
 

@@ -38,6 +38,7 @@ public record SolicitudUsuario(
         // Aplica la anotación @Pattern a la declaración que sigue.
         @Pattern(regexp = "CAJERO|LIDER|ENCARGADO", message = "Selecciona un rol valido.")
         // Declara un valor local usado por la lógica de este bloque.
-        String rol
+        String rol,
+        @jakarta.validation.constraints.NotNull(message = "Selecciona la sucursal del usuario.") Long sucursalId
 // Continúa la expresión o declaración iniciada en las líneas cercanas.
 ) {}

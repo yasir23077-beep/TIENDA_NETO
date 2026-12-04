@@ -13,7 +13,7 @@ Esta guía permite clonar el repositorio y levantar el sistema en una computador
 Abre PowerShell y ejecuta:
 
 ```powershell
-git clone --branch feature/diseno-sistema https://github.com/yasir23077-beep/TIENDA_NETO.git
+git clone --branch main https://github.com/yasir23077-beep/TIENDA_NETO.git
 cd TIENDA_NETO
 ```
 
@@ -28,7 +28,9 @@ notepad .\.env
 
 Reemplaza todos los valores `replace-with-...` por contraseñas locales. Usa claves diferentes para MariaDB y para cada cuenta demo. Guarda el archivo y no lo subas al repositorio; `.env` está ignorado por Git.
 
-Las cuentas demo que crea el backend son `cajero`, `lider` y `encargado`. Sus contraseñas son los valores `NETO_CAJERO_PASSWORD`, `NETO_LIDER_PASSWORD` y `NETO_ENCARGADO_PASSWORD` de `.env`. Para la exposición, comparte esas claves con el profesor por separado; nunca las escribas en el repositorio.
+Las cuentas demo que puede crear el backend son `cajero`, `lider` y `encargado`; sus contraseñas iniciales se definen con `NETO_CAJERO_PASSWORD`, `NETO_LIDER_PASSWORD` y `NETO_ENCARGADO_PASSWORD` en `.env`. Para habilitarlas en una base nueva, conserva `NETO_DEMO_USERS_ENABLED=true`. Si una cuenta ya existe en la base, el backend conserva su contraseña guardada; cambiar `.env` no la restablece.
+
+Si el profesor se conecta a la misma instancia y base de datos donde ya tienes tus cuentas, no necesita crear perfiles: inicia sesión con uno de los usuarios existentes y su contraseña vigente. En cambio, si clona y ejecuta el proyecto en su computadora, usará otra base de datos y tendrá que definir claves locales para las cuentas demo. La base y las contraseñas de tu computadora no se transfieren por Git. Comparte las credenciales necesarias por separado y no publiques `.env` ni contraseñas en el repositorio.
 
 ## 3. Construir y levantar el sistema
 
@@ -41,7 +43,7 @@ docker compose ps
 
 La primera construcción puede tardar varios minutos. Espera a que `database` aparezca como `healthy` y que `backend` y `frontend` estén ejecutándose.
 
-Abre <http://localhost:5174> e inicia sesión con una cuenta demo.
+Abre <http://localhost:5174> en la computadora que ejecuta Docker e inicia sesión con una cuenta demo. Esa dirección `localhost` no se puede abrir desde otra computadora.
 
 ## Datos que se cargan en una base nueva
 

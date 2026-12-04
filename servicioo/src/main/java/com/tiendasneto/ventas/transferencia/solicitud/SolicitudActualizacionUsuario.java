@@ -39,6 +39,7 @@ public record SolicitudActualizacionUsuario(
         // Aplica la anotación @Pattern a la declaración que sigue.
         @Pattern(regexp = "^$|.{10,72}", message = "La nueva contrasena debe tener entre 10 y 72 caracteres.")
         // Declara un valor local usado por la lógica de este bloque.
-        String nuevaContrasena
+        String nuevaContrasena,
+        @jakarta.validation.constraints.NotNull(message = "Selecciona la sucursal del usuario.") Long sucursalId
 // Continúa la expresión o declaración iniciada en las líneas cercanas.
 ) {}

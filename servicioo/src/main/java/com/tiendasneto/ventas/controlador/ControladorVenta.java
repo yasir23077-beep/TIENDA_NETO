@@ -9,6 +9,7 @@ import com.tiendasneto.ventas.repositorio.RepositorioVenta;
 import com.tiendasneto.ventas.servicio.ServicioAuditoria;
 import com.tiendasneto.ventas.servicio.ServicioConfirmacionContrasena;
 import com.tiendasneto.ventas.servicio.ServicioInventario;
+import com.tiendasneto.ventas.servicio.ServicioSucursalUsuario;
 import com.tiendasneto.ventas.transferencia.respuesta.RespuestaVenta;
 import com.tiendasneto.ventas.transferencia.solicitud.SolicitudVenta;
 import com.tiendasneto.ventas.transferencia.solicitud.SolicitudVentaMultiple;
@@ -38,26 +39,31 @@ public class ControladorVenta {
     private final ServicioAuditoria auditoria;
     private final ServicioInventario inventario;
     private final ServicioConfirmacionContrasena confirmacionContrasena;
+    private final ServicioSucursalUsuario sucursalUsuario;
 
     public ControladorVenta(RepositorioVenta repo, RepositorioProducto productos, RepositorioSucursal sucursales,
             ServicioAuditoria auditoria, ServicioInventario inventario,
-            ServicioConfirmacionContrasena confirmacionContrasena) {
+            ServicioConfirmacionContrasena confirmacionContrasena,
+            ServicioSucursalUsuario sucursalUsuario) {
         this.repo = repo;
         this.productos = productos;
         this.sucursales = sucursales;
         this.auditoria = auditoria;
         this.inventario = inventario;
         this.confirmacionContrasena = confirmacionContrasena;
+        this.sucursalUsuario = sucursalUsuario;
     }
 
     @GetMapping
-    public List<RespuestaVenta> listar() {
-        return repo.findAll().stream().map(RespuestaVenta::desde).toList();
+    public List<RespuestaVenta> listar(@AuthenticationPrincipal UserDetails actor) {
+        Sucursal asignada = sucursalUsuario.exigirAsignada(actor);
+        return repo.findBySucursalIgnoreCaseOrderByFechaDesc(asignada.getNombre()).stream().map(RespuestaVenta::desde).toList();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<RespuestaVenta> obtener(@PathVariable Long id) {
-        return repo.findById(id).map(RespuestaVenta::desde).map(ResponseEntity::ok)
+    public ResponseEntity<RespuestaVenta> obtener(@PathVariable Long id, @AuthenticationPrincipal UserDetails actor) {
+        Sucursal asignada = sucursalUsuario.exigirAsignada(actor);
+        return repo.findById(id).filter(venta -> perteneceASucursal(venta, asignada)).map(RespuestaVenta::desde).map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -67,7 +73,7 @@ public class ControladorVenta {
     public ResponseEntity<RespuestaVenta> crear(@Valid @RequestBody SolicitudVenta request,
             @AuthenticationPrincipal UserDetails actor) {
         Producto producto = productoPorNombre(request.producto());
-        Sucursal sucursal = sucursalPorNombre(request.sucursal());
+        Sucursal sucursal = sucursalUsuario.exigirAsignada(actor);
         Venta venta = new Venta();
         venta.setProducto(producto.getNombre());
         venta.setProductoId(producto.getId());
@@ -89,7 +95,7 @@ public class ControladorVenta {
     public ResponseEntity<List<RespuestaVenta>> crearLote(@Valid @RequestBody SolicitudVentaMultiple request,
             @AuthenticationPrincipal UserDetails actor) {
         String folio = "V-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        Sucursal sucursal = sucursalPorNombre(request.sucursal());
+        Sucursal sucursal = sucursalUsuario.exigirAsignada(actor);
         LocalDateTime fecha = LocalDateTime.now();
         List<Venta> detalle = new ArrayList<>();
 
@@ -127,6 +133,7 @@ public class ControladorVenta {
             @AuthenticationPrincipal UserDetails actor) {
         Venta venta = repo.bloquearPorId(id).orElse(null);
         if (venta == null) return ResponseEntity.notFound().build();
+        exigirMismaSucursal(venta, actor);
         if ("CANCELADA".equals(venta.getEstado())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "La venta ya está cancelada.");
         }
@@ -169,6 +176,10 @@ public class ControladorVenta {
                 ? repo.bloquearPorId(id).map(List::of).orElse(List.of())
                 : repo.bloquearPorFolio(seleccionada.getFolio());
         if (lineas.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró el ticket.");
+        Sucursal asignada = sucursalUsuario.exigirAsignada(actor);
+        if (lineas.stream().anyMatch(linea -> !perteneceASucursal(linea, asignada))) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró el ticket.");
+        }
         if (lineas.stream().allMatch(v -> "CANCELADA".equals(v.getEstado()))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "El ticket ya está cancelado.");
         }
@@ -203,6 +214,7 @@ public class ControladorVenta {
         confirmacionContrasena.exigir(contrasena, actor);
         Venta venta = repo.bloquearPorId(id).orElse(null);
         if (venta == null) return ResponseEntity.notFound().build();
+        exigirMismaSucursal(venta, actor);
         if (!"ACTIVA".equals(venta.getEstado()) || venta.getCantidadDevuelta() > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Una venta devuelta o cancelada no se puede editar.");
         }
@@ -211,7 +223,7 @@ public class ControladorVenta {
             if (anterior != null) inventario.reponerVenta(venta.getProductoId(), anterior.getId(), venta.getCantidad(), actor.getUsername(), "Edición de venta #" + id);
         }
         Producto producto = productoPorNombre(request.producto());
-        Sucursal sucursal = sucursalPorNombre(request.sucursal());
+        Sucursal sucursal = sucursalUsuario.exigirAsignada(actor);
         inventario.descontarVenta(producto.getId(), sucursal.getId(), request.cantidad(), actor.getUsername(), "edición venta #" + id);
         venta.setProducto(producto.getNombre());
         venta.setProductoId(producto.getId());
@@ -244,6 +256,16 @@ public class ControladorVenta {
     private Sucursal sucursalPorNombre(String nombre) {
         return sucursales.findFirstByNombreIgnoreCaseAndActivaTrue(nombre.trim())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selecciona una sucursal activa."));
+    }
+
+    private boolean perteneceASucursal(Venta venta, Sucursal sucursal) {
+        return venta.getSucursal() != null && venta.getSucursal().equalsIgnoreCase(sucursal.getNombre());
+    }
+
+    private void exigirMismaSucursal(Venta venta, UserDetails actor) {
+        if (!perteneceASucursal(venta, sucursalUsuario.exigirAsignada(actor))) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No se encontró la venta.");
+        }
     }
 
     private void auditar(UserDetails actor, String accion, Venta venta, Long id) {

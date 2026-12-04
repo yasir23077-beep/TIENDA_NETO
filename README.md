@@ -96,6 +96,22 @@ Las cuentas de demostración se crean únicamente si sus nombres de usuario aún
 
 En una base nueva también se cargan productos, sucursales, existencias y tres tickets ficticios para mostrar el historial. Estos tickets solo se crean cuando todavía no hay ventas registradas. Define las contraseñas locales de las cuentas `cajero`, `lider` y `encargado` en `.env`; comparte únicamente `.env.example` con valores de ejemplo.
 
+## Acceso para el profesor
+
+El profesor **no tiene que crear perfiles** si va a entrar a la misma instancia y base de datos donde ya están registradas las cuentas. Puede iniciar sesión con los usuarios existentes `cajero`, `lider` o `encargado` y la contraseña actual de cada cuenta. Comparte las contraseñas por un medio privado; no las agregues a este README ni al repositorio.
+
+Si el profesor clona el repositorio y levanta su propia instancia, las cuentas de tu base local **no se copian desde Git**. En una base nueva, el backend crea las cuentas demo cuando `NETO_DEMO_USERS_ENABLED=true`, usando las claves definidas en el `.env` de esa instancia:
+
+| Usuario | Perfil | Variable para definir la contraseña inicial |
+|---|---|---|
+| `cajero` | Cajero | `NETO_CAJERO_PASSWORD` |
+| `lider` | Líder | `NETO_LIDER_PASSWORD` |
+| `encargado` | Encargado | `NETO_ENCARGADO_PASSWORD` |
+
+Después de configurar esas variables, ejecuta `docker compose up --build -d` y abre `http://localhost:5174` en la computadora que está ejecutando Docker. Si el nombre de usuario ya existe en esa base, el backend conserva la cuenta y su contraseña actual: cambiar `.env` no restablece contraseñas existentes. Las cuentas y contraseñas son distintas en cada base de datos.
+
+GitHub contiene el código, no publica la aplicación ni da acceso remoto a tu base local. Si el profesor iniciará sesión desde otra computadora, necesita conectarse a una instancia que esté desplegada y accesible para él; la URL local `localhost` solo funciona en la computadora donde corre el sistema. Consulta [la guía de entrega con Docker](docs/ENTREGA_DOCKER.md) para preparar una instancia propia.
+
 ## Perfiles y confirmaciones
 
 El sistema maneja los perfiles cajero, líder y encargado. Las acciones de administración dependen del perfil y se validan en el backend. Para las acciones que piden contraseña, el lector ZK puede verificar una huella local antes de pedirla; requiere iniciar el conector de Windows descrito en [fingerprint-bridge/LEEME.md](fingerprint-bridge/LEEME.md). La contraseña sigue validándose en el backend.
@@ -114,7 +130,7 @@ TIENDA_NETO_SISTEMA/
 │       ├── main/                # Código y recursos del backend
 │       └── test/                # Prueba de contexto de Spring
 ├── tests/                       # Índice y casos de prueba documentados
-├── data/database/               # Notas sobre datos y persistencia
+├── data/database/               # Esquema SQL de referencia y notas de persistencia
 ├── assets/capturas/             # Capturas para documentación y exposición
 └── docs/                        # Guías, avances y manuales
 ```
@@ -134,12 +150,12 @@ El código fuente permanece en las rutas convencionales de cada módulo (`fronte
 - [Guía para exponer](docs/GUIA_EXPOSICION.md)
 - [Avances para la presentación](docs/AVANCES_PROYECTO_PRESENTACION.md)
 - [Casos de prueba y ubicación de pruebas](tests/README.md)
-- [Datos y base de datos](data/database/README.md)
+- [Datos y base de datos](data/database/README.md), incluido el [script SQL de creación del esquema](data/database/esquema_tienda_neto.sql)
 - [Capturas](assets/capturas/README.md)
 
 ## Pruebas
 
-La prueba automatizada existente está en `servicioo/src/test/java/com/tiendasneto/ventas/PruebasAplicacionVentasNetoTests.java`. Los casos propuestos y su estado se documentan en `tests/README.md`. 
+Las pruebas automatizadas del backend y el estado de los casos funcionales se documentan en [tests/README.md](tests/README.md).
 
 ## Versión y licencia
 

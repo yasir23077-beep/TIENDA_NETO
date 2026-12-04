@@ -7,6 +7,7 @@ import com.tiendasneto.ventas.repositorio.RepositorioSucursal;
 import com.tiendasneto.ventas.servicio.ServicioAuditoria;
 import com.tiendasneto.ventas.servicio.ServicioConfirmacionContrasena;
 import com.tiendasneto.ventas.servicio.ServicioInventario;
+import com.tiendasneto.ventas.servicio.ServicioSucursalUsuario;
 import com.tiendasneto.ventas.transferencia.respuesta.RespuestaExistencia;
 import com.tiendasneto.ventas.transferencia.solicitud.SolicitudMovimientoInventario;
 import jakarta.validation.Valid;
@@ -27,21 +28,25 @@ public class ControladorInventario {
     private final ServicioInventario inventario;
     private final ServicioAuditoria auditoria;
     private final ServicioConfirmacionContrasena confirmacionContrasena;
+    private final ServicioSucursalUsuario sucursalUsuario;
 
     public ControladorInventario(RepositorioExistencia existencias, RepositorioProducto productos,
             RepositorioSucursal sucursales, ServicioInventario inventario, ServicioAuditoria auditoria,
-            ServicioConfirmacionContrasena confirmacionContrasena) {
+            ServicioConfirmacionContrasena confirmacionContrasena, ServicioSucursalUsuario sucursalUsuario) {
         this.existencias = existencias;
         this.productos = productos;
         this.sucursales = sucursales;
         this.inventario = inventario;
         this.auditoria = auditoria;
         this.confirmacionContrasena = confirmacionContrasena;
+        this.sucursalUsuario = sucursalUsuario;
     }
 
     @GetMapping
     @Transactional(readOnly = true)
-    public java.util.List<RespuestaExistencia> listar(@RequestParam Long sucursalId) {
+    public java.util.List<RespuestaExistencia> listar(@RequestParam Long sucursalId,
+            @AuthenticationPrincipal UserDetails actor) {
+        sucursalUsuario.exigirAsignacion(sucursalId, actor);
         var sucursal = sucursales.findById(sucursalId).filter(s -> s.isActiva())
                 .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
                         org.springframework.http.HttpStatus.NOT_FOUND, "No se encontró la sucursal."));
@@ -61,11 +66,12 @@ public class ControladorInventario {
             @AuthenticationPrincipal UserDetails actor,
             @RequestHeader(name = "X-Confirm-Password", required = false) String contrasena) {
         confirmacionContrasena.exigir(contrasena, actor);
+        sucursalUsuario.exigirAsignacion(request.sucursalId(), actor);
         int nuevoSaldo = inventario.ajustar(request.productoId(), request.sucursalId(), request.tipo().trim().toUpperCase(),
                 request.cantidad(), request.motivo(), actor.getUsername());
         auditoria.registrar(actor.getUsername(), rol(actor), request.tipo().trim().toUpperCase(), "Inventario",
                 request.productoId(), request.cantidad() + " pza. · existencia " + nuevoSaldo, null);
-        var lista = listar(request.sucursalId());
+        var lista = listar(request.sucursalId(), actor);
         return ResponseEntity.ok(lista.stream().filter(e -> e.productoId().equals(request.productoId())).findFirst().orElseThrow());
     }
 

@@ -7,7 +7,8 @@ import com.tiendasneto.ventas.modelo.UsuarioSistema;
 
 // Perfil publico de sesion; nunca incluye el hash de contrasena de la entidad.
 // DTO: Define los datos que viajan por la API; Java genera automáticamente su constructor y métodos de acceso.
-public record RespuestaUsuario(String username, String name, String role, String roleLabel, String initials) {
+public record RespuestaUsuario(String username, String name, String role, String roleLabel, String initials,
+        Long sucursalId, String sucursal, String sucursalCodigo) {
     // Convierte la entidad de usuario en los datos que necesita mostrar el frontend.
     // Función: Convierte una entidad de base de datos a una respuesta segura de la API.
     public static RespuestaUsuario desde(UsuarioSistema usuario) {
@@ -30,7 +31,10 @@ public record RespuestaUsuario(String username, String name, String role, String
         // Devuelve los datos publicos sin exponer passwordHash.
         return new RespuestaUsuario(usuario.getUsername(), usuario.getNombre(),
                 // Ejecuta esta instrucción de la lógica actual.
-                usuario.getRol().toLowerCase(), roleLabel, initials);
+                usuario.getRol().toLowerCase(), roleLabel, initials,
+                usuario.getSucursal() == null ? null : usuario.getSucursal().getId(),
+                usuario.getSucursal() == null ? null : usuario.getSucursal().getNombre(),
+                usuario.getSucursal() == null ? null : usuario.getSucursal().getCodigo());
     // Cierra el bloque o la expresión que se definió anteriormente.
     }
 // Cierra el bloque o la expresión que se definió anteriormente.
